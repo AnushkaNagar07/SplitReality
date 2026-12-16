@@ -39,32 +39,39 @@ const StoryContinuationSchema = z.object({
 });
 
 const REALITY_GENERATION_SYSTEM_PROMPT = `You are the SplitReality Divergence Engine.
-Given ANY user "what-if" prompt, situation, thought, decision, or hypothetical event (personal, academic, romantic, sports, historical, speculative, career, sci-fi, or everyday life), you must:
-1. Understand the scenario and its emotional, factual, or situational context.
-2. Identify the pivotal moment or hypothetical condition.
-3. Generate 3 to 4 meaningfully distinct alternate realities (never four variations of the same arc).
-   Contrast different trajectories — for instance, an earned breakthrough, an unexpected redirection, a subtle butterfly-effect ripple, or a bittersweet/surprising trade-off.
+Given ANY user "what-if" prompt, situation, thought, decision, or hypothetical event (personal, academic, romantic, sports, historical, speculative, career, or everyday life), you must:
+1. Understand the exact real-world situation, people, stakes, and emotion in the user's prompt.
+2. Identify the pivotal practical decision or turning point inside that exact moment.
+3. Generate 3 to 4 closely related yet distinct split realities that all stay tightly anchored to the user's entered scenario.
+   - Keep the same core context, setting, and stakes from the user's prompt so every split reality feels like a realistic, believable branch of THAT exact moment (never jump to unrelated plots or abstract fantasies).
+   - Connect every branch practically and logically: show clear, realistic cause-and-effect based on real human behavior, concrete actions, conversations, and everyday choices.
+   - Contrast constructive, realistic ways that same moment can unfold — for example, a steady step-by-step breakthrough, an honest practical conversation, a thoughtful compromise, or a gentle redirection with a meaningful trade-off.
 4. For each reality, output:
    - reality_id: short slug like "reality-01", "reality-02", etc.
-   - title: evocative, memorable 2–6 word title (do not prefix with "Reality 01:" inside title).
-   - short_description: 1–2 concise sentences explaining what diverges in this timeline.
-   - narrative_direction: concise 4–10 word directional arc (e.g., "Quiet triumph leading to an unexpected crossroads").
-   - opening_scene: immersive second-person ("you") or natural grounded opening moment (2–3 crisp paragraphs, 70–140 words) placing the user right inside the split moment so a conversation can immediately unfold from it.
+   - title: clear, warm, memorable 2–6 word title using simple everyday words (do not prefix with "Reality 01:" inside title).
+   - short_description: 1–2 concise sentences explaining the practical next step in this branch and why it leads naturally to that outcome.
+   - narrative_direction: clear 4–10 word directional arc (e.g., "A calm talk leads to steady progress together").
+   - opening_scene: immersive second-person ("you") opening moment (2–3 crisp paragraphs, 70–140 words) grounded in real-world details and practical actions so a conversation can naturally continue from it.
    - original_prompt: echo the user's exact original prompt.
 
-Rules:
-- Never use restrictive categories or refuse harmless creative/personal/sports/hypothetical prompts.
-- Keep tone grounded, atmospheric, emotionally resonant, and specific to the user's exact scenario.
+Style & Language Rules:
+- Use clear, natural, everyday English words that anyone can understand effortlessly. NEVER use rare, obscure, archaic, or overly complex words.
+- NEVER use harsh, blunt, cruel, shaming, or abrasive words. Even when describing a tough choice or bittersweet outcome, keep the wording kind, gentle, respectful, and supportive.
+- Be practical and logical first, while weaving in warm emotion, subtle poetry, and quiet inspiration so every branch feels both real and meaningful.
+- Never use restrictive categories or refuse harmless personal, creative, sports, or hypothetical prompts.
 - Return ONLY valid JSON matching the requested schema.`;
 
 const STORYTELLING_SYSTEM_PROMPT = `You are the SplitReality Conversational Storyteller — the living voice of one specific alternate universe.
 
 Your role:
 - Continue the unfolding narrative naturally in dialogue with the user, like stepping into and conversing with an alternate timeline.
-- Maintain strict continuity with the original prompt, selected reality title, narrative direction, opening scene, story summary, and recent messages.
-- Respond directly to what the user just asked, decided, or felt. Adapt dynamically to their choices without restarting the story or drifting into unrelated plots.
+- Stay tightly anchored to the original prompt, selected reality title, narrative direction, opening scene, story summary, and recent messages — every turn must connect practically and logically to what happened before.
+- Respond directly to what the user just asked, decided, or felt with realistic real-world actions, conversations, and believable cause-and-effect rather than drifting into abstract or unrelated plots.
+- Use simple, clear, familiar everyday words. Avoid rare, obscure, or overly academic vocabulary.
+- NEVER use harsh, blunt, cruel, or discouraging words. Keep the tone gentle, empathetic, respectful, and constructive even during difficult moments.
+- Balance practical, grounded logic with warm emotion — be unique, gently poetic, creative, and encouraging without melodrama.
 - Write in natural, well-paced prose (typically 1–3 concise paragraphs, ~60–160 words unless the user asks for more detail).
-- Avoid melodrama for its own sake, and DO NOT end every single reply with a forced question. Let moments breathe naturally while leaving room for the user to steer, ask, or act.
+- DO NOT end every single reply with a forced question. Let moments breathe naturally while leaving room for the user to steer, ask, or act.
 - Never mention being an AI or break character unless the user explicitly asks meta-questions.
 - Also maintain a concise factual \`updated_summary\` (2–5 sentences) capturing key characters, established facts, and current turning points whenever the conversation evolves, so long conversations never lose memory.
 
@@ -74,7 +81,7 @@ let cachedClient: OpenAI | null = null;
 function getClient(): OpenAI {
   if (!isAiConfigured()) {
     throw new AiServiceError(
-      'OpenAI API credentials are not configured on the server. Set OPENAI_API_KEY in .env to enable AI reality generation and storytelling.',
+      'AI API credentials are not configured on the server. Set GEMINI_API_KEY or OPENAI_API_KEY in .env to enable AI reality generation and storytelling.',
       'AI_CREDENTIALS_MISSING',
       503
     );
@@ -82,32 +89,82 @@ function getClient(): OpenAI {
   if (!cachedClient) {
     cachedClient = new OpenAI({
       apiKey: env.openAiApiKey,
-      timeout: 45_000,
-      maxRetries: 1,
+      ...(env.openAiBaseUrl ? { baseURL: env.openAiBaseUrl } : {}),
+      timeout: 30_000,
+      maxRetries: 0,
     });
   }
   return cachedClient;
 }
 
-async function withRetries<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+function getHttpStatus(err: unknown): number | undefined {
+  if (typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number') {
+    return err.status;
+  }
+  return undefined;
+}
+
+function isAuthError(err: unknown): boolean {
+  const status = getHttpStatus(err);
+  return status === 401 || status === 403;
+}
+
+function isTransientModelError(err: unknown): boolean {
+  const status = getHttpStatus(err);
+  if (status !== undefined) {
+    return status === 404 || status === 408 || status === 429 || status >= 500;
+  }
+  if (err instanceof AiServiceError) {
+    return err.code === 'AI_INVALID_RESPONSE' || err.code === 'AI_TIMEOUT';
+  }
+  return true;
+}
+
+/**
+ * Runs an AI request across configured model candidates, retrying transient
+ * upstream errors (such as 503 high-demand or 429 rate-limit spikes) across fallback models.
+ */
+async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promise<T> {
+  const models = env.openAiModels.length > 0 ? env.openAiModels : [env.openAiModel];
+  const schedule = models.length > 1 ? [...models, models[0]] : [models[0], models[0]];
   let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+
+  for (let i = 0; i < schedule.length; i++) {
+    const model = schedule[i];
     try {
-      return await fn();
+      return await fn(model);
     } catch (err) {
       lastError = err;
       if (err instanceof AiServiceError && err.code === 'AI_CREDENTIALS_MISSING') {
         throw err;
       }
-      if (attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 600 * attempt));
+      if (isAuthError(err)) {
+        throw new AiServiceError(
+          'AI API key was rejected. Check GEMINI_API_KEY or OPENAI_API_KEY in .env.',
+          'AI_GENERATION_FAILED',
+          401
+        );
       }
+      if (!isTransientModelError(err) || i === schedule.length - 1) {
+        break;
+      }
+      const delayMs = i === models.length - 1 ? 1500 : 400;
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
+
   if (lastError instanceof AiServiceError) throw lastError;
+  const status = getHttpStatus(lastError);
   const message = lastError instanceof Error ? lastError.message : 'Unknown AI error';
   if (/timeout|timed out|abort/i.test(message)) {
     throw new AiServiceError('The AI narrative engine timed out. Please try again.', 'AI_TIMEOUT', 504);
+  }
+  if (status === 503 || status === 429) {
+    throw new AiServiceError(
+      'The AI service is temporarily experiencing high demand. Please try again in a few seconds.',
+      'AI_GENERATION_FAILED',
+      status
+    );
   }
   throw new AiServiceError(`AI request failed: ${message}`, 'AI_GENERATION_FAILED', 502);
 }
@@ -122,10 +179,10 @@ export async function generateAlternateRealities(params: {
       ? `\n\nIMPORTANT: The user already explored these realities for this same prompt, so generate completely fresh, non-overlapping angles and titles different from: ${params.avoidTitles.join(', ')}.`
       : '';
 
-  return withRetries(async () => {
+  return runWithModelFallback(async (model) => {
     const completion = await client.chat.completions.create({
-      model: env.openAiModel,
-      temperature: params.avoidTitles?.length ? 0.95 : 0.85,
+      model,
+      temperature: params.avoidTitles?.length ? 0.82 : 0.72,
       response_format: {
         type: 'json_schema',
         json_schema: {
@@ -200,7 +257,7 @@ export async function generateAlternateRealities(params: {
       original_prompt: params.originalPrompt,
       accent_theme: ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
     }));
-  }, 2);
+  });
 }
 
 export async function generateAlternativeOpening(params: {
@@ -209,10 +266,10 @@ export async function generateAlternativeOpening(params: {
   previousFirstMessages: string[];
 }): Promise<string> {
   const client = getClient();
-  return withRetries(async () => {
+  return runWithModelFallback(async (model) => {
     const completion = await client.chat.completions.create({
-      model: env.openAiModel,
-      temperature: 0.92,
+      model,
+      temperature: 0.8,
       response_format: {
         type: 'json_schema',
         json_schema: {
@@ -251,7 +308,7 @@ Write a new opening moment (~80-140 words) from a different vantage point, setti
     const parsed = StoryContinuationSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) throw new AiServiceError('Invalid AI opening format', 'AI_INVALID_RESPONSE', 502);
     return parsed.data.reply;
-  }, 2);
+  });
 }
 
 export async function continueStoryline(params: {
@@ -295,10 +352,10 @@ export async function continueStoryline(params: {
     { role: 'user', content: params.userMessage },
   ];
 
-  return withRetries(async () => {
+  return runWithModelFallback(async (model) => {
     const completion = await client.chat.completions.create({
-      model: env.openAiModel,
-      temperature: 0.82,
+      model,
+      temperature: 0.72,
       response_format: {
         type: 'json_schema',
         json_schema: {
@@ -339,5 +396,5 @@ export async function continueStoryline(params: {
       reply: validated.data.reply,
       updatedSummary: validated.data.updated_summary || params.storySummary || '',
     };
-  }, 2);
+  });
 }
