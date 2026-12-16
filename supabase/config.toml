@@ -1,0 +1,29 @@
+project_id = "splitreality"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[functions.generate-realities]
+verify_jwt = false
+
+[functions.continue-story]
+verify_jwt = false
+
+[functions.regenerate-realities]
+verify_jwt = false
+
+[functions.regenerate-story]
+verify_jwt = false
+
+[functions.create-branch]
+verify_jwt = false
+
+[functions.save-reality]
+verify_jwt = false
+
+[functions.delete-reality]
+verify_jwt = false
