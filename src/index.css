@@ -1,40 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  /* Official First Pastel Palette (from uploaded palette reference) */
+  /* Stage 6.1 Harmonized Atmospheric Pastel Palette */
   --pastel-lavender: #eae4e9;
-  --pastel-cream: #fff1e6;
-  --pastel-blush: #fde2e4;
+  --pastel-cream: #FDE4CF;
+  --pastel-blush: #FADADD;
   --pastel-rose: #fad2e1;
-  --pastel-mint: #e2ece9;
-  --pastel-powder: #bee1e6;
-  --pastel-pearl: #f0efeb;
-  --pastel-periwinkle: #dfe7fd;
-  --pastel-sky: #cddafd;
+  --pastel-mint: #BEE3DB;
+  --pastel-powder: #DCE6F0;
+  --pastel-sage: #B5BF98;
+  --pastel-pearl: #FAF7F2;
+  --pastel-periwinkle: #D0DDFB;
+  --pastel-sky: #DCE6F0;
 
   /* Deep Plum Typography & Muted Mauve Accents */
-  --plum-950: #241427;
-  --plum-900: #331f36;
-  --plum-700: #4f3752;
-  --mauve-600: #6d5270;
-  --mauve-500: #8b6f8e;
-  --mauve-300: #c8b6ca;
-  --mauve-200: #e2d7e4;
+  --plum-950: #352238;
+  --plum-900: #352238;
+  --plum-700: #553E59;
+  --mauve-600: #6E5673;
+  --mauve-500: #8B7390;
+  --mauve-300: #C8BACB;
+  --mauve-200: #E4DBE6;
 
-  /* Surfaces & Glass */
-  --bg-canvas: #faf7f5;
-  --surface-glass: rgba(255, 255, 255, 0.72);
-  --surface-glass-strong: rgba(255, 255, 255, 0.88);
-  --border-subtle: rgba(109, 82, 112, 0.16);
-  --border-strong: rgba(79, 55, 82, 0.28);
+  /* Warm Ivory Surfaces & Delicate Borders */
+  --bg-canvas: #FAF7F2;
+  --surface-glass: rgba(250, 247, 242, 0.78);
+  --surface-glass-strong: rgba(250, 247, 242, 0.90);
+  --border-subtle: rgba(53, 34, 56, 0.11);
+  --border-strong: rgba(53, 34, 56, 0.22);
 
   /* Typography */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
 
-  /* Shadows (soft diffused ambient depth, zero harsh neon) */
-  --shadow-soft: 0 12px 36px -14px rgba(51, 31, 54, 0.12);
-  --shadow-card: 0 20px 48px -20px rgba(51, 31, 54, 0.14);
+  /* Gentle diffused ambient depth */
+  --shadow-soft: 0 12px 34px -16px rgba(53, 34, 56, 0.10);
+  --shadow-card: 0 22px 48px -22px rgba(53, 34, 56, 0.12);
 
   color-scheme: light;
 }
@@ -60,12 +61,12 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--plum-900);
-  background-color: var(--bg-canvas);
+  background-color: #FAF7F2;
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(253, 226, 228, 0.55) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(223, 231, 253, 0.6) 0%, transparent 44%),
-    radial-gradient(circle at 50% 78%, rgba(226, 236, 233, 0.52) 0%, transparent 48%),
-    linear-gradient(180deg, var(--pastel-cream) 0%, var(--pastel-pearl) 45%, var(--pastel-lavender) 100%);
+    radial-gradient(circle at 12% 8%, rgba(253, 228, 207, 0.56) 0%, transparent 44%),
+    radial-gradient(circle at 86% 16%, rgba(220, 230, 240, 0.58) 0%, transparent 46%),
+    radial-gradient(circle at 52% 82%, rgba(190, 227, 219, 0.34) 0%, transparent 50%),
+    linear-gradient(180deg, #FAF7F2 0%, #F7F5F0 52%, #FAF7F2 100%);
   background-attachment: fixed;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -85,6 +86,30 @@ h4,
 
 p {
   text-wrap: pretty;
+}
+
+/* Stage 6.2 Editorial Typography Scope (Homepage & Explore Scenario Input only) */
+.theme-editorial {
+  --font-display: 'Lora', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+  letter-spacing: -0.004em;
+}
+
+.theme-editorial h1,
+.theme-editorial h2,
+.theme-editorial h3,
+.theme-editorial h4,
+.theme-editorial .font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.theme-editorial .btn-plum,
+.theme-editorial .btn-ghost-mauve {
+  font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 /* Focus indicators (accessible 3:1+ high-contrast ring) */
@@ -143,35 +168,39 @@ dialog::backdrop {
 /* Pastel Glass Surface */
 .pastel-glass {
   background: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-soft);
 }
 
 .pastel-glass-strong {
   background: var(--surface-glass-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
 
 /* Accent Themes for Realities */
 .accent-blush {
-  --card-tint: #fde2e4;
-  --card-accent: #e598a6;
+  --card-tint: #FADADD;
+  --card-accent: #d98c9d;
+}
+.accent-peach {
+  --card-tint: #FDE4CF;
+  --card-accent: #dda070;
 }
 .accent-powder {
-  --card-tint: #bee1e6;
-  --card-accent: #6ea9b4;
+  --card-tint: #D0DDFB;
+  --card-accent: #7f94d8;
 }
 .accent-mint {
-  --card-tint: #e2ece9;
-  --card-accent: #76a697;
+  --card-tint: #BEE3DB;
+  --card-accent: #6ea89c;
 }
 .accent-periwinkle {
-  --card-tint: #dfe7fd;
+  --card-tint: #D0DDFB;
   --card-accent: #7f94d8;
 }
 .accent-rose {
@@ -179,8 +208,8 @@ dialog::backdrop {
   --card-accent: #ce7b9d;
 }
 .accent-lavender {
-  --card-tint: #eae4e9;
-  --card-accent: #917696;
+  --card-tint: #DCE6F0;
+  --card-accent: #8093ad;
 }
 
 /* Primary & Secondary Editorial Buttons */

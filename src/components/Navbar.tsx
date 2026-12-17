@@ -8,6 +8,7 @@ export function Navbar() {
   const { user } = useAuth();
   const location = useLocation();
   const isLanding = location.pathname === '/';
+  const isEditorialPage = isLanding || location.pathname === '/explore';
 
   const navLinks = [
     { to: '/explore', label: 'Explore' },
@@ -23,8 +24,10 @@ export function Navbar() {
 
       <header
         className={`sticky top-0 z-40 transition-colors duration-300 ${
+          isEditorialPage ? 'theme-editorial ' : ''
+        }${
           isLanding
-            ? 'bg-[rgba(255,246,242,0.72)] backdrop-blur-md border-b border-[var(--border-subtle)]'
+            ? 'bg-[rgba(250,247,242,0.76)] backdrop-blur-md border-b border-[var(--border-subtle)]'
             : 'bg-[rgba(255,250,247,0.85)] backdrop-blur-lg border-b border-[var(--border-subtle)]'
         }`}
       >
@@ -40,10 +43,16 @@ export function Navbar() {
               className="h-12 w-12 rounded-xl object-cover shadow-sm border border-[var(--mauve-200)] bg-white"
             />
             <div className="hidden sm:flex flex-col leading-tight">
-              <span className="font-display text-xl font-semibold text-[var(--plum-950)] tracking-tight">
+              <span
+                className="font-display text-xl font-semibold text-[var(--plum-950)] tracking-tight"
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+              >
                 SplitReality
               </span>
-              <span className="text-[11px] italic text-[var(--mauve-600)] tracking-wide">
+              <span
+                className="text-[11px] italic text-[var(--mauve-600)] tracking-wide"
+                style={{ fontFamily: "'Manrope', system-ui, sans-serif" }}
+              >
                 one moment infinite realities
               </span>
             </div>

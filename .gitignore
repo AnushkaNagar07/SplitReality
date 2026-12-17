@@ -6,3 +6,19 @@ dist-server
 .data
 *.log
 .DS_Store
+public/assets/splitreality-assets/
+
+# Disabled Stage 3 vegetation/rock packs preserved locally for future use
+public/assets/environment/boulder_01/
+public/assets/environment/celandine_01/
+public/assets/environment/dandelion_01/
+public/assets/environment/flower_heliophila/
+public/assets/environment/grass_bermuda_01/
+public/assets/environment/grass_medium_01/
+public/assets/environment/grass_medium_02/
+public/assets/environment/periwinkle_plant/
+public/assets/environment/rock/
+public/assets/environment/searsia_lucida/
+public/assets/environment/shrub_02/
+public/assets/environment/shrub_03/
+public/assets/environment/stone_01/

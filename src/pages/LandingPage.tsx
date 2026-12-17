@@ -4,57 +4,58 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, GitBranch, Sparkles, Compass } from 'lucide-react';
 import { DimensionalCanvas } from '@/components/DimensionalCanvas';
+import { AtmosphereBackdrop } from '@/components/AtmosphereBackdrop';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const EXPERIENCE_OPTIONS = [
   {
-    id: 'yes',
-    label: 'REALITY 01',
-    title: 'The Unexpected Yes',
-    tint: 'bg-[#fde2e4]/75 border-[#e598a6]/50',
-    direction: 'An evening walk turns into an unplanned beginning.',
+    id: 'leap',
+    label: 'Reality 01',
+    title: 'The Courageous Leap',
+    tint: 'bg-[#FADADD]/42 border-[#d98c9d]/45',
+    direction: 'Saying yes to an unfamiliar city reshapes what you believe you can build.',
     snippet:
-      'They pause at the edge of the courtyard, laugh softly, and say, "I was waiting for you to ask before the semester ended."',
+      'Six months after arriving with two suitcases, a late studio conversation opens the door you once thought was out of reach.',
   },
   {
-    id: 'almost',
-    label: 'REALITY 02',
-    title: 'The Almost',
-    tint: 'bg-[#bee1e6]/70 border-[#6ea9b4]/50',
-    direction: 'Honesty reshapes the friendship into something deeper later.',
+    id: 'rooted',
+    label: 'Reality 02',
+    title: 'The Rooted Season',
+    tint: 'bg-[#BEE3DB]/44 border-[#6ea89c]/45',
+    direction: 'Staying close to home turns ordinary routines into something deeply rewarding.',
     snippet:
-      '"Not right now," they say gently—yet three months later, at a late train platform, a second conversation changes everything.',
+      'Turning down the move keeps you near family and old friends—and a quiet weekend coffee sparks the partnership that defines your year.',
   },
   {
-    id: 'twist',
-    label: 'REALITY 03',
-    title: 'The Plot Twist',
-    tint: 'bg-[#e2ece9]/75 border-[#76a697]/50',
-    direction: 'A surprising confession flips who had been waiting for whom.',
+    id: 'second-door',
+    label: 'Reality 03',
+    title: 'The Second Door',
+    tint: 'bg-[#D0DDFB]/44 border-[#7f94d8]/45',
+    direction: 'Waiting through uncertainty brings a missed chance back around in a different form.',
     snippet:
-      'Before you finish the sentence, they open their notebook to show a folded note dated two weeks earlier with your name on it.',
+      'You pause through winter, learn a new craft instead, and meet someone right where you are launching the exact project you imagined.',
   },
 ];
 
 const SAMPLE_PROMPTS = [
   {
     prompt: 'What if they said yes?',
-    subtitle: 'Explore an unspoken moment that tipped in your favor.',
-    tag: 'Connection',
+    subtitle: 'Step inside a moment where warmth and honesty began a chapter you hoped for.',
+    tag: 'Love & Hope',
     accent: 'accent-blush',
   },
   {
     prompt: 'What if Ronaldo won the World Cup?',
-    subtitle: 'Step inside the final whistle of an alternate football history.',
-    tag: 'Turning Point',
-    accent: 'accent-powder',
+    subtitle: 'Relive the final whistle, the stadium roar, and the ripple across football history.',
+    tag: 'Joy & Legacy',
+    accent: 'accent-peach',
   },
   {
     prompt: 'What if you took the other opportunity?',
-    subtitle: 'Follow the city, the craft, and the version of you that said yes.',
-    tag: 'Crossroads',
-    accent: 'accent-mint',
+    subtitle: 'Follow the unfamiliar skyline, the leap of faith, and who you became along the way.',
+    tag: 'Ambition',
+    accent: 'accent-periwinkle',
   },
 ];
 
@@ -166,36 +167,42 @@ export function LandingPage() {
     EXPERIENCE_OPTIONS.find((o) => o.id === selectedPreview) ?? EXPERIENCE_OPTIONS[0];
 
   return (
-    <div ref={pageRef} className="relative">
+    <div ref={pageRef} className="relative theme-editorial">
+      {/* Subtle sunrise & distant mountain mist sitting cleanly behind the 3D hourglass in Hero */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100dvh-4.5rem)] z-0 overflow-hidden">
+        <AtmosphereBackdrop variant="hero" className="w-full h-full" />
+      </div>
+
       <DimensionalCanvas scrollProgressRef={scrollProgressRef} />
 
       <div className="relative z-10">
         {/* SECTION 01 — HERO */}
         <section
           id="section-hero"
-          className="min-h-[calc(100dvh-4.5rem)] flex items-center justify-center px-4 sm:px-6 py-16 sm:py-24"
+          className="relative overflow-hidden min-h-[calc(100dvh-4.5rem)] flex items-center justify-center px-4 sm:px-6 py-16 sm:py-24"
         >
-          <div className="max-w-3xl mx-auto text-center space-y-7">
+          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6">
             <div className="hero-stagger flex justify-center">
-              <div className="pastel-glass rounded-3xl p-2.5 shadow-sm inline-block">
+              <div className="rounded-3xl p-1.5 bg-[#FAF7F2]/80 backdrop-blur-xs border border-[var(--border-subtle)] shadow-sm inline-block">
                 <img
                   src="/assets/splitreality-logo.jpg"
                   alt="SplitReality official emblem"
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover bg-white"
+                  className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover bg-white"
                 />
               </div>
             </div>
 
-            <p className="hero-stagger text-xs sm:text-sm font-semibold tracking-[0.26em] uppercase text-[var(--mauve-600)]">
-              A UNIVERSE OF POSSIBILITIES
+            <p className="hero-stagger text-sm sm:text-base font-medium tracking-[0.02em] text-[var(--mauve-600)]">
+              One moment, infinite realities.
             </p>
 
-            <h1 className="hero-stagger text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.06] text-[var(--plum-950)]">
-              What if things happened differently?
+            <h1 className="hero-stagger text-4xl sm:text-6xl lg:text-[4.25rem] font-medium leading-[1.12] text-[var(--plum-950)]">
+              What if things happened{' '}
+              <em className="italic font-normal">differently?</em>
             </h1>
 
-            <p className="hero-stagger text-lg sm:text-xl text-[var(--plum-700)] max-w-xl mx-auto leading-relaxed">
-              Every moment has another version. Discover yours.
+            <p className="hero-stagger text-base sm:text-xl text-[var(--plum-700)] max-w-xl mx-auto leading-relaxed">
+              Think of a moment you still wonder about. Explore where a different choice might have led.
             </p>
 
             <div className="hero-stagger flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -204,7 +211,7 @@ export function LandingPage() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <a href="#section-fracture" className="btn-ghost-mauve text-base px-6 py-3">
-                See how it splits
+                How it works
               </a>
             </div>
           </div>
@@ -217,21 +224,21 @@ export function LandingPage() {
         >
           <div className="max-w-5xl mx-auto space-y-14">
             <div className="text-center max-w-2xl mx-auto space-y-4">
-              <span className="inline-block text-xs font-semibold tracking-[0.22em] uppercase text-[var(--mauve-600)]">
-                02 — The Fracture
+              <span className="inline-block text-xs sm:text-sm font-medium tracking-[0.04em] text-[var(--mauve-600)]">
+                02 — How it works
               </span>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold">
-                Every moment splits.
+              <h2 className="text-4xl sm:text-5xl font-medium">
+                Every moment holds another path.
               </h2>
               <p className="text-base sm:text-lg text-[var(--plum-700)] leading-relaxed">
-                One decision. Infinite possibilities. Every moment holds a version that never happened.
+                One decision carries more than one outcome. Step back to a crossroads and see where ambition, curiosity, connection, or luck could take you.
               </p>
             </div>
 
             {/* Single Moment -> Three Pathways Diagram */}
-            <div className="pastel-glass-strong rounded-3xl p-6 sm:p-10 space-y-8">
+            <div className="rounded-3xl p-6 sm:p-10 space-y-8 bg-[#FAF7F2]/92 border border-[var(--border-subtle)] shadow-[0_20px_50px_-24px_rgba(53,34,56,0.14)]">
               <div className="flex flex-col items-center">
-                <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[var(--pastel-cream)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--plum-950)] shadow-sm">
+                <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#FAF7F2] border border-[var(--border-strong)] text-sm font-medium text-[var(--plum-950)] shadow-xs">
                   <Sparkles className="w-4 h-4 text-[var(--mauve-600)]" aria-hidden="true" />
                   <span>One Single Moment</span>
                 </div>
@@ -246,20 +253,20 @@ export function LandingPage() {
                   <path
                     d="M300 4 C300 38, 100 32, 100 72"
                     stroke="currentColor"
-                    strokeWidth="1.75"
+                    strokeWidth="1.6"
                     strokeDasharray="4 4"
                   />
-                  <path d="M300 4 L300 72" stroke="currentColor" strokeWidth="1.75" />
+                  <path d="M300 4 L300 72" stroke="currentColor" strokeWidth="1.6" />
                   <path
                     d="M300 4 C300 38, 500 32, 500 72"
                     stroke="currentColor"
-                    strokeWidth="1.75"
+                    strokeWidth="1.6"
                     strokeDasharray="4 4"
                   />
-                  <circle cx="300" cy="6" r="4" fill="#4f3752" />
-                  <circle cx="100" cy="70" r="4" fill="#e598a6" />
-                  <circle cx="300" cy="70" r="4" fill="#6ea9b4" />
-                  <circle cx="500" cy="70" r="4" fill="#76a697" />
+                  <circle cx="300" cy="6" r="4" fill="#352238" />
+                  <circle cx="100" cy="70" r="4" fill="#d98c9d" />
+                  <circle cx="300" cy="70" r="4" fill="#dda070" />
+                  <circle cx="500" cy="70" r="4" fill="#6ea89c" />
                 </svg>
               </div>
 
@@ -267,31 +274,34 @@ export function LandingPage() {
                 {[
                   {
                     num: 'Pathway I',
-                    title: 'The Quiet Breakthrough',
-                    desc: 'A slight shift in courage opens a doorway you never walked through.',
-                    bg: 'bg-[var(--pastel-blush)]/65',
+                    title: 'The Courageous Turn',
+                    desc: 'You speak up, apply, or take the chance you almost talked yourself out of.',
+                    accentBorder: 'border-t-2 border-t-[#D89DA9]',
+                    tintBg: 'bg-gradient-to-br from-[#FADADD]/28 via-[#FAF7F2]/96 to-[#FAF7F2]/94',
                   },
                   {
                     num: 'Pathway II',
-                    title: 'The Unforeseen Detour',
-                    desc: 'What seemed like a detour reroutes your entire year toward an unexpected place.',
-                    bg: 'bg-[var(--pastel-powder)]/55',
+                    title: 'The Unplanned Detour',
+                    desc: 'What felt like uncertainty quietly leads toward new people, fresh work, and a different pace.',
+                    accentBorder: 'border-t-2 border-t-[#E6B18C]',
+                    tintBg: 'bg-gradient-to-br from-[#FDE4CF]/32 via-[#FAF7F2]/96 to-[#FAF7F2]/94',
                   },
                   {
                     num: 'Pathway III',
-                    title: 'The Ripple Effect',
-                    desc: 'One small choice cascades into conversations, friendships, and outcomes worlds apart.',
-                    bg: 'bg-[var(--pastel-mint)]/65',
+                    title: 'The Shared Joy',
+                    desc: 'One honest afternoon changes a friendship, a family tradition, or a future you share.',
+                    accentBorder: 'border-t-2 border-t-[#91B8AA]',
+                    tintBg: 'bg-gradient-to-br from-[#BEE3DB]/30 via-[#FAF7F2]/96 to-[#FAF7F2]/94',
                   },
                 ].map((path) => (
                   <div
                     key={path.num}
-                    className={`fracture-card rounded-2xl p-6 border border-[var(--border-subtle)] ${path.bg} space-y-2`}
+                    className={`fracture-card rounded-2xl p-6 border border-[var(--border-subtle)] ${path.accentBorder} ${path.tintBg} shadow-[0_12px_30px_-20px_rgba(53,34,56,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-18px_rgba(53,34,56,0.16)] space-y-2`}
                   >
-                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--mauve-600)]">
+                    <span className="text-xs font-medium tracking-[0.04em] text-[var(--mauve-600)]">
                       {path.num}
                     </span>
-                    <h3 className="text-2xl font-semibold text-[var(--plum-950)]">{path.title}</h3>
+                    <h3 className="text-2xl font-medium text-[var(--plum-950)]">{path.title}</h3>
                     <p className="text-sm text-[var(--plum-700)] leading-relaxed">{path.desc}</p>
                   </div>
                 ))}
@@ -307,24 +317,24 @@ export function LandingPage() {
         >
           <div className="max-w-5xl mx-auto space-y-12">
             <div className="text-center max-w-2xl mx-auto space-y-4">
-              <span className="inline-block text-xs font-semibold tracking-[0.22em] uppercase text-[var(--mauve-600)]">
+              <span className="inline-block text-xs sm:text-sm font-medium tracking-[0.04em] text-[var(--mauve-600)]">
                 03 — The Experience
               </span>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold">
-                Enter another possibility.
+              <h2 className="text-4xl sm:text-5xl font-medium">
+                Step inside another outcome.
               </h2>
-              <p className="text-base sm:text-lg text-[var(--plum-700)]">
-                Select any generated reality to step inside its unfolding story, converse with the timeline, or branch at any turning point.
+              <p className="text-base sm:text-lg text-[var(--plum-700)] leading-relaxed">
+                Stand at the crossroads, choose a direction, and see how your story unfolds—then ask follow-up questions or branch again at any point.
               </p>
             </div>
 
-            <div className="experience-panel pastel-glass-strong rounded-3xl p-6 sm:p-10 space-y-8">
-              <div className="rounded-2xl bg-[var(--pastel-cream)]/85 border border-[var(--border-subtle)] p-5 sm:p-6">
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--mauve-600)]">
-                  Original Prompt
+            <div className="experience-panel rounded-3xl p-6 sm:p-10 space-y-8 bg-[#FAF7F2]/94 border border-[var(--border-subtle)] shadow-[0_20px_50px_-24px_rgba(53,34,56,0.14)]">
+              <div className="rounded-2xl bg-gradient-to-r from-[#FDE4CF]/30 via-[#FAF7F2] to-[#DCE6F0]/28 border border-[var(--border-subtle)] p-5 sm:p-6">
+                <span className="text-xs font-medium tracking-[0.04em] text-[var(--mauve-600)]">
+                  Example moment
                 </span>
-                <p className="font-display text-2xl sm:text-3xl font-semibold text-[var(--plum-950)] mt-1">
-                  “I proposed to my crush and got rejected.”
+                <p className="font-display text-2xl sm:text-3xl font-medium text-[var(--plum-950)] mt-1">
+                  “I had the chance to move across the country for my dream work.”
                 </p>
               </div>
 
@@ -339,22 +349,22 @@ export function LandingPage() {
                         role="tab"
                         aria-selected={isSelected}
                         onClick={() => setSelectedPreview(opt.id)}
-                        className={`w-full text-left rounded-2xl p-4 border transition-all cursor-pointer ${
+                        className={`w-full text-left rounded-2xl p-4 border transition-all duration-300 cursor-pointer ${
                           isSelected
-                            ? `${opt.tint} shadow-sm ring-1 ring-[var(--plum-700)]/20`
-                            : 'bg-white/60 border-[var(--border-subtle)] hover:bg-white/90'
+                            ? `${opt.tint} shadow-[0_12px_28px_-18px_rgba(53,34,56,0.2)] ring-1 ring-[var(--plum-900)]/12`
+                            : 'bg-[#FAF7F2]/90 border-[var(--border-subtle)] hover:bg-white hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold tracking-[0.18em] text-[var(--mauve-600)]">
+                          <span className="text-xs font-medium tracking-[0.03em] text-[var(--mauve-600)]">
                             {opt.label}
                           </span>
                           <GitBranch className="w-4 h-4 text-[var(--mauve-600)]" aria-hidden="true" />
                         </div>
-                        <p className="font-display text-2xl font-semibold text-[var(--plum-950)] mt-1">
+                        <p className="font-display text-xl sm:text-2xl font-medium text-[var(--plum-950)] mt-1">
                           {opt.title}
                         </p>
-                        <p className="text-xs text-[var(--plum-700)] mt-1">{opt.direction}</p>
+                        <p className="text-sm text-[var(--plum-700)] mt-1 leading-relaxed">{opt.direction}</p>
                       </button>
                     );
                   })}
@@ -362,26 +372,26 @@ export function LandingPage() {
 
                 <div
                   role="tabpanel"
-                  className="lg:col-span-7 rounded-2xl bg-white/80 border border-[var(--border-subtle)] p-6 sm:p-8 space-y-5"
+                  className="lg:col-span-7 rounded-2xl bg-[#FAF7F2] border border-[var(--border-subtle)] shadow-[0_12px_30px_-20px_rgba(53,34,56,0.1)] p-6 sm:p-8 space-y-5"
                 >
                   <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
                     <div>
-                      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--mauve-600)]">
-                        {activeExperience.label} — Live Story Preview
+                      <span className="text-xs font-medium tracking-[0.03em] text-[var(--mauve-600)]">
+                        {activeExperience.label} — Story preview
                       </span>
-                      <h3 className="text-3xl font-semibold text-[var(--plum-950)] mt-0.5">
+                      <h3 className="text-2xl sm:text-3xl font-medium text-[var(--plum-950)] mt-0.5">
                         {activeExperience.title}
                       </h3>
                     </div>
                   </div>
 
                   <div className="space-y-4">
-                    <div className="rounded-2xl rounded-tl-sm bg-[var(--pastel-lavender)]/60 p-4 text-sm sm:text-base text-[var(--plum-900)] leading-relaxed">
+                    <div className="rounded-2xl rounded-tl-sm bg-[#DCE6F0]/45 border border-[var(--border-subtle)] p-4 text-sm sm:text-base text-[var(--plum-900)] leading-relaxed">
                       {activeExperience.snippet}
                     </div>
                     <div className="flex justify-end">
                       <div className="rounded-2xl rounded-tr-sm bg-[var(--plum-900)] text-[#fff9f5] px-4 py-2.5 text-sm max-w-xs">
-                        What happens when we talk after that moment?
+                        How does life feel a year after choosing this path?
                       </div>
                     </div>
                   </div>
@@ -393,12 +403,12 @@ export function LandingPage() {
                       onClick={() =>
                         navigate(
                           `/explore?prompt=${encodeURIComponent(
-                            'I proposed to my crush and got rejected — what if things went differently?'
+                            'I had the chance to move across the country for my dream work — what if things went differently?'
                           )}`
                         )
                       }
                     >
-                      <span>Try this scenario in SplitReality</span>
+                      <span>Try this scenario</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
@@ -415,14 +425,14 @@ export function LandingPage() {
         >
           <div className="max-w-5xl mx-auto space-y-12">
             <div className="text-center max-w-2xl mx-auto space-y-4">
-              <span className="inline-block text-xs font-semibold tracking-[0.22em] uppercase text-[var(--mauve-600)]">
+              <span className="inline-block text-xs sm:text-sm font-medium tracking-[0.04em] text-[var(--mauve-600)]">
                 04 — Sample Realities
               </span>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold">
-                A different outcome. A different universe.
+              <h2 className="text-4xl sm:text-5xl font-medium">
+                Start from a familiar question.
               </h2>
-              <p className="text-base sm:text-lg text-[var(--plum-700)]">
-                Choose a doorway below—or ask anything you can imagine.
+              <p className="text-base sm:text-lg text-[var(--plum-700)] leading-relaxed">
+                Pick a starting point below, or bring your own question about love, pride, uncertainty, or hope.
               </p>
             </div>
 
@@ -434,18 +444,18 @@ export function LandingPage() {
                   onClick={() =>
                     navigate(`/explore?prompt=${encodeURIComponent(sample.prompt)}`)
                   }
-                  className={`sample-card ${sample.accent} group text-left pastel-glass-strong rounded-3xl p-7 flex flex-col justify-between gap-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl cursor-pointer`}
+                  className={`sample-card ${sample.accent} group text-left rounded-3xl p-7 flex flex-col justify-between gap-6 bg-[#FAF7F2]/94 border border-[var(--border-subtle)] shadow-[0_14px_34px_-22px_rgba(53,34,56,0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_-22px_rgba(53,34,56,0.18)] cursor-pointer`}
                   style={{
                     backgroundImage:
-                      'linear-gradient(155deg, rgba(255,255,255,0.88) 0%, var(--card-tint) 100%)',
+                      'linear-gradient(160deg, rgba(250,247,242,0.96) 0%, rgba(250,247,242,0.88) 62%, var(--card-tint) 100%)',
                   }}
                 >
                   <div className="space-y-3">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--plum-700)]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF7F2] border border-[var(--border-subtle)] text-xs font-medium tracking-[0.02em] text-[var(--plum-700)]">
                       <Compass className="w-3.5 h-3.5" aria-hidden="true" />
                       {sample.tag}
                     </span>
-                    <h3 className="text-3xl font-semibold text-[var(--plum-950)] leading-snug">
+                    <h3 className="text-2xl sm:text-[1.75rem] font-medium text-[var(--plum-950)] leading-snug">
                       {sample.prompt}
                     </h3>
                     <p className="text-sm text-[var(--plum-700)] leading-relaxed">
@@ -453,7 +463,7 @@ export function LandingPage() {
                     </p>
                   </div>
 
-                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--plum-950)] group-hover:gap-3 transition-all">
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--plum-950)] group-hover:gap-3 transition-all">
                     <span>Explore this reality</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </span>
@@ -468,19 +478,20 @@ export function LandingPage() {
           id="section-final-cta"
           className="py-28 sm:py-36 px-4 sm:px-6"
         >
-          <div className="cta-converge max-w-3xl mx-auto pastel-glass-strong rounded-[2rem] p-10 sm:p-14 text-center space-y-6">
-            <span className="inline-block text-xs font-semibold tracking-[0.24em] uppercase text-[var(--mauve-600)]">
-              ONE MOMENT. INFINITE POSSIBILITIES.
+          <div className="cta-converge max-w-3xl mx-auto rounded-[2rem] p-10 sm:p-14 text-center space-y-6 bg-[#FAF7F2]/94 border border-[var(--border-subtle)] shadow-[0_22px_54px_-24px_rgba(53,34,56,0.16)]">
+            <span className="inline-block text-xs sm:text-sm font-medium tracking-[0.03em] text-[var(--mauve-600)]">
+              One moment, infinite realities.
             </span>
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold">
-              Somewhere, another version exists.
+            <h2 className="text-4xl sm:text-5xl font-medium">
+              Somewhere, another version{' '}
+              <em className="italic font-normal">exists.</em>
             </h2>
             <p className="text-base sm:text-lg text-[var(--plum-700)] max-w-xl mx-auto leading-relaxed">
-              Your story doesn&apos;t have to end here. Discover what could have been.
+              Bring a memory you treasure, a quiet curiosity, an ambition you hesitated on, or an unanswered what-if—and see where it leads.
             </p>
             <div className="pt-2">
               <Link to="/explore" className="btn-plum text-base px-9 py-4">
-                <span>Enter SplitReality</span>
+                <span>Explore a Reality</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>

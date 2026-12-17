@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Navbar } from '@/components/Navbar';
@@ -39,6 +39,44 @@ function RouteFallback() {
   );
 }
 
+function AppFooter() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/explore/session/') || pathname.startsWith('/story/')) {
+    return null;
+  }
+
+  return (
+    <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[rgba(255,250,247,0.72)] backdrop-blur-sm">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--mauve-600)]">
+        <div className="flex items-center gap-3">
+          <img
+            src="/assets/splitreality-logo.jpg"
+            alt="SplitReality"
+            className="w-8 h-8 rounded-lg object-cover bg-white border border-[var(--mauve-200)]"
+          />
+          <span>
+            <strong className="text-[var(--plum-900)] font-semibold">SplitReality</strong> — one moment infinite realities
+          </span>
+        </div>
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link to="/explore" className="hover:text-[var(--plum-950)] no-underline text-inherit">
+            Explore
+          </Link>
+          <Link to="/realities" className="hover:text-[var(--plum-950)] no-underline text-inherit">
+            My Realities
+          </Link>
+          <Link to="/about" className="hover:text-[var(--plum-950)] no-underline text-inherit">
+            About
+          </Link>
+          <Link to="/profile" className="hover:text-[var(--plum-950)] no-underline text-inherit">
+            Profile
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
 export function App() {
   return (
     <ErrorBoundary>
@@ -74,34 +112,7 @@ export function App() {
               </Suspense>
             </main>
 
-            <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[rgba(255,250,247,0.72)] backdrop-blur-sm">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--mauve-600)]">
-                <div className="flex items-center gap-3">
-                  <img
-                    src="/assets/splitreality-logo.jpg"
-                    alt="SplitReality"
-                    className="w-8 h-8 rounded-lg object-cover bg-white border border-[var(--mauve-200)]"
-                  />
-                  <span>
-                    <strong className="text-[var(--plum-900)] font-semibold">SplitReality</strong> — one moment infinite realities
-                  </span>
-                </div>
-                <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
-                  <Link to="/explore" className="hover:text-[var(--plum-950)] no-underline text-inherit">
-                    Explore
-                  </Link>
-                  <Link to="/realities" className="hover:text-[var(--plum-950)] no-underline text-inherit">
-                    My Realities
-                  </Link>
-                  <Link to="/about" className="hover:text-[var(--plum-950)] no-underline text-inherit">
-                    About
-                  </Link>
-                  <Link to="/profile" className="hover:text-[var(--plum-950)] no-underline text-inherit">
-                    Profile
-                  </Link>
-                </nav>
-              </div>
-            </footer>
+            <AppFooter />
           </div>
         </BrowserRouter>
       </AuthProvider>

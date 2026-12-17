@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -12,15 +12,36 @@ import {
 } from 'lucide-react';
 import { api, ApiClientError } from '@/lib/api';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import type { ConversationBundle, MessageRecord } from '@shared/types';
+import { RealityRoomCanvas } from '@/components/room/RealityRoomCanvas';
+import { getRealityVisualTheme } from '@/components/crossroads/palette';
+import type { ConversationBundle, MessageRecord, PastelAccent } from '@shared/types';
+
+interface RoomLocationState {
+  fromTransition?: boolean;
+  accentTheme?: PastelAccent;
+  preloadedBundle?: ConversationBundle;
+}
 
 export function StorySpacePage() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const roomState = (location.state as RoomLocationState | null) ?? null;
+  const matchingPreloaded =
+    roomState?.preloadedBundle && roomState.preloadedBundle.conversation.id === conversationId
+      ? roomState.preloadedBundle
+      : null;
 
-  const [bundle, setBundle] = useState<ConversationBundle | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [bundle, setBundle] = useState<ConversationBundle | null>(matchingPreloaded);
+  const [loading, setLoading] = useState(!matchingPreloaded);
   const [error, setError] = useState<string | null>(null);
+  const [roomRevealed, setRoomRevealed] = useState(() => {
+    if (!roomState?.fromTransition) return true;
+    return (
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    );
+  });
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -61,8 +82,21 @@ export function StorySpacePage() {
   }, [conversationId]);
 
   useEffect(() => {
+    if (matchingPreloaded) {
+      setBundle(matchingPreloaded);
+      setLoading(false);
+      setError(null);
+      document.title = `${matchingPreloaded.reality.title} — SplitReality`;
+      return;
+    }
     loadConversation();
-  }, [loadConversation]);
+  }, [matchingPreloaded, loadConversation]);
+
+  useEffect(() => {
+    if (!roomState?.fromTransition || roomRevealed) return;
+    const raf = requestAnimationFrame(() => setRoomRevealed(true));
+    return () => cancelAnimationFrame(raf);
+  }, [roomState?.fromTransition, roomRevealed]);
 
   // Auto-scroll to newest message when messages count changes
   const messageCount = bundle?.messages.length ?? 0;
@@ -223,10 +257,16 @@ export function StorySpacePage() {
   };
 
   if (loading) {
+    const loadingTheme = getRealityVisualTheme(roomState?.accentTheme);
     return (
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <div className="h-14 rounded-2xl bg-white/60 animate-pulse" />
-        <div className="h-96 rounded-3xl bg-white/50 animate-pulse" />
+      <section
+        className="relative h-[calc(100dvh-4.5rem)] min-h-[580px] flex flex-col items-center justify-center gap-4 px-4"
+        style={{ backgroundColor: loadingTheme.roomBackdropHex }}
+      >
+        <div className="w-10 h-10 rounded-full border-2 border-[var(--mauve-300)] border-t-[var(--plum-900)] animate-spin" />
+        <p className="font-display text-2xl text-[var(--plum-900)]">
+          Entering this reality…
+        </p>
       </section>
     );
   }
@@ -248,244 +288,274 @@ export function StorySpacePage() {
 
   const { conversation, reality, session, messages, branches, sibling_versions, parent_conversation } =
     bundle;
+  const roomTheme = getRealityVisualTheme(reality.accent_theme);
 
   return (
-    <div className="max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col min-h-[calc(100dvh-4.5rem)]">
-      {/* Top Story Context & Navigation Header */}
-      <header className="pastel-glass-strong rounded-3xl p-4 sm:p-6 mb-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to={`/explore/session/${session.id}`}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--plum-700)] hover:text-[var(--plum-950)] no-underline min-h-[38px]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>All Split Realities</span>
-          </Link>
+    <div className="relative h-[calc(100dvh-4.5rem)] min-h-[580px] overflow-hidden">
+      {/* Immersive 3D Reality Conversation Room Backdrop */}
+      <RealityRoomCanvas
+        accentTheme={reality.accent_theme}
+        isThinking={sending || regeneratingStory || branching}
+        fadeFromTransition={Boolean(roomState?.fromTransition)}
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleToggleSave}
-              aria-pressed={Boolean(reality.is_saved)}
-              className="btn-ghost-mauve !min-h-[38px] !py-1.5 !px-3.5 text-xs"
+      <div
+        className={`relative z-10 h-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col transition-opacity duration-700 ease-out ${
+          roomRevealed ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {/* Top Story Context & Crossroads Return Header */}
+        <header
+          className="rounded-3xl p-4 sm:p-5 mb-4 space-y-3 backdrop-blur-xl border shadow-[0_14px_38px_-18px_rgba(36,20,39,0.16)]"
+          style={{
+            backgroundColor: 'rgba(250, 247, 242, 0.78)',
+            borderColor: roomTheme.badgeBorder,
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              to={`/explore/session/${session.id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/75 hover:bg-white border border-[var(--border-subtle)] text-xs sm:text-sm font-semibold text-[var(--plum-800)] hover:text-[var(--plum-950)] no-underline min-h-[38px] transition-colors"
             >
-              {reality.is_saved ? (
-                <>
-                  <BookmarkCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Saved</span>
-                </>
-              ) : (
-                <>
-                  <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Save Reality</span>
-                </>
-              )}
-            </button>
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Return to Crossroads</span>
+            </Link>
 
-            <button
-              type="button"
-              disabled={regeneratingStory}
-              onClick={() => setConfirmRegenOpen(true)}
-              className="btn-ghost-mauve !min-h-[38px] !py-1.5 !px-3.5 text-xs"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${regeneratingStory ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>{regeneratingStory ? 'Reimagining…' : 'Regenerate This Story'}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--pastel-lavender)] text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--plum-800)]">
-              Reality {String(reality.reality_number).padStart(2, '0')}
-            </span>
-            {conversation.parent_conversation_id && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--pastel-mint)] text-[11px] font-semibold text-[var(--plum-900)]">
-                <GitBranch className="w-3 h-3" aria-hidden="true" />
-                Branched Timeline
-              </span>
-            )}
-            <span className="text-xs text-[var(--mauve-600)]">
-              Story v{conversation.version_number}
-            </span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--plum-950)] leading-tight">
-            {reality.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--plum-700)]">
-            <span className="font-semibold text-[var(--mauve-600)]">Prompt:</span> “{session.original_prompt}”
-          </p>
-        </div>
-
-        {/* Simple Reality Navigation (Version Switcher + Parent/Child Branches) */}
-        {(sibling_versions.length > 1 || parent_conversation || branches.length > 0) && (
-          <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2 text-xs">
-            {parent_conversation && (
-              <Link
-                to={`/story/${parent_conversation.id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-[var(--border-subtle)] text-[var(--plum-800)] hover:bg-white no-underline font-medium"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleToggleSave}
+                aria-pressed={Boolean(reality.is_saved)}
+                className="btn-ghost-mauve !min-h-[38px] !py-1.5 !px-3.5 text-xs"
               >
-                <ArrowLeft className="w-3 h-3" aria-hidden="true" />
-                <span>Parent Storyline</span>
-              </Link>
-            )}
+                {reality.is_saved ? (
+                  <>
+                    <BookmarkCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Saved</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save Reality</span>
+                  </>
+                )}
+              </button>
 
-            {sibling_versions.length > 1 &&
-              sibling_versions.map((ver) => (
+              <button
+                type="button"
+                disabled={regeneratingStory}
+                onClick={() => setConfirmRegenOpen(true)}
+                className="btn-ghost-mauve !min-h-[38px] !py-1.5 !px-3.5 text-xs"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${regeneratingStory ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{regeneratingStory ? 'Reimagining…' : 'Regenerate This Story'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--plum-800)] border"
+                style={{
+                  backgroundColor: roomTheme.badgeBg,
+                  borderColor: roomTheme.badgeBorder,
+                }}
+              >
+                Reality {String(reality.reality_number).padStart(2, '0')}
+              </span>
+              {conversation.parent_conversation_id && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--pastel-mint)] text-[11px] font-semibold text-[var(--plum-900)]">
+                  <GitBranch className="w-3 h-3" aria-hidden="true" />
+                  Branched Timeline
+                </span>
+              )}
+              <span className="text-xs text-[var(--mauve-600)]">
+                Story v{conversation.version_number}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--plum-950)] leading-tight">
+              {reality.title}
+            </h1>
+            <p className="text-xs text-[var(--plum-700)] line-clamp-1">
+              <span className="font-semibold text-[var(--mauve-600)]">Origin:</span> “{session.original_prompt}”
+            </p>
+          </div>
+
+          {/* Reality Version & Branch Navigation */}
+          {(sibling_versions.length > 1 || parent_conversation || branches.length > 0) && (
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2 text-xs">
+              {parent_conversation && (
                 <Link
-                  key={ver.id}
-                  to={`/story/${ver.id}`}
-                  className={`inline-flex items-center px-3 py-1.5 rounded-full font-medium no-underline transition-colors ${
-                    ver.id === conversation.id
-                      ? 'bg-[var(--plum-900)] text-[#fff9f5]'
-                      : 'bg-white/75 text-[var(--plum-700)] border border-[var(--border-subtle)] hover:bg-white'
-                  }`}
+                  to={`/story/${parent_conversation.id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-[var(--border-subtle)] text-[var(--plum-800)] hover:bg-white no-underline font-medium"
                 >
-                  Interpretation {ver.version_number}
+                  <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+                  <span>Parent Storyline</span>
+                </Link>
+              )}
+
+              {sibling_versions.length > 1 &&
+                sibling_versions.map((ver) => (
+                  <Link
+                    key={ver.id}
+                    to={`/story/${ver.id}`}
+                    className={`inline-flex items-center px-3 py-1.5 rounded-full font-medium no-underline transition-colors ${
+                      ver.id === conversation.id
+                        ? 'bg-[var(--plum-900)] text-[#fff9f5]'
+                        : 'bg-white/75 text-[var(--plum-700)] border border-[var(--border-subtle)] hover:bg-white'
+                    }`}
+                  >
+                    Interpretation {ver.version_number}
+                  </Link>
+                ))}
+
+              {branches.map((b) => (
+                <Link
+                  key={b.id}
+                  to={`/story/${b.id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--pastel-mint)]/85 border border-[var(--border-subtle)] text-[var(--plum-900)] hover:bg-[var(--pastel-mint)] no-underline font-medium"
+                >
+                  <GitBranch className="w-3 h-3" aria-hidden="true" />
+                  <span>Branch: {b.branch_label || 'Alternate turn'}</span>
                 </Link>
               ))}
+            </div>
+          )}
+        </header>
 
-            {branches.map((b) => (
-              <Link
-                key={b.id}
-                to={`/story/${b.id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--pastel-mint)]/85 border border-[var(--border-subtle)] text-[var(--plum-900)] hover:bg-[var(--pastel-mint)] no-underline font-medium"
-              >
-                <GitBranch className="w-3 h-3" aria-hidden="true" />
-                <span>Branch: {b.branch_label || 'Alternate turn'}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </header>
+        {/* Scrollable Conversation Thread blending over the 3D Room */}
+        <div
+          className="flex-1 overflow-y-auto pr-1 space-y-4 pb-4"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
+          {messages.map((msg, index) => {
+            const isUser = msg.role === 'user';
+            const isPending = msg.id.startsWith('pending-');
 
-      {/* Conversation Thread */}
-      <div
-        className="flex-1 space-y-5 pb-6"
-        aria-live="polite"
-        aria-relevant="additions"
-      >
-        {messages.map((msg, index) => {
-          const isUser = msg.role === 'user';
-          const isPending = msg.id.startsWith('pending-');
-
-          return (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-            >
+            return (
               <div
-                className={`group relative max-w-[92%] sm:max-w-[82%] rounded-3xl px-5 py-4 sm:px-6 sm:py-5 ${
-                  isUser
-                    ? 'bg-[var(--plum-900)] text-[#fff9f5] rounded-tr-md shadow-sm'
-                    : 'pastel-glass-strong text-[var(--plum-950)] rounded-tl-md'
-                }`}
+                key={msg.id}
+                className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
               >
-                {!isUser && index === 0 && (
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--mauve-600)] mb-2">
-                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{conversation.parent_conversation_id ? 'Branched Reality' : 'Opening Moment'}</span>
-                  </div>
-                )}
+                <div
+                  className={`group relative max-w-[92%] sm:max-w-[82%] rounded-3xl px-5 py-4 sm:px-6 sm:py-5 backdrop-blur-xl transition-colors ${
+                    isUser
+                      ? 'bg-[rgba(51,31,54,0.92)] text-[#FAF7F2] rounded-tr-md shadow-[0_12px_28px_-14px_rgba(36,20,39,0.35)]'
+                      : 'bg-[rgba(255,252,249,0.82)] border border-white/70 text-[var(--plum-950)] rounded-tl-md shadow-[0_14px_34px_-16px_rgba(36,20,39,0.14)]'
+                  }`}
+                >
+                  {!isUser && index === 0 && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--mauve-600)] mb-2">
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{conversation.parent_conversation_id ? 'Branched Reality' : 'Opening Moment'}</span>
+                    </div>
+                  )}
 
-                <div className="space-y-3 text-[15px] sm:text-base leading-[1.7] whitespace-pre-wrap">
-                  {msg.content}
+                  <div className="space-y-3 text-[15px] sm:text-base leading-[1.72] whitespace-pre-wrap">
+                    {msg.content}
+                  </div>
+
+                  {!isPending && (
+                    <div className={`mt-3 flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBranchTargetMsg(msg);
+                          setBranchPrompt('');
+                          setBranchError(null);
+                        }}
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+                          isUser
+                            ? 'bg-white/15 hover:bg-white/25 text-[#FAF7F2]'
+                            : 'bg-[var(--pastel-lavender)]/75 hover:bg-[var(--pastel-lavender)] text-[var(--plum-800)]'
+                        }`}
+                      >
+                        <GitBranch className="w-3 h-3" aria-hidden="true" />
+                        <span>Branch from here</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
+              </div>
+            );
+          })}
 
-                {!isPending && (
-                  <div className={`mt-3 flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBranchTargetMsg(msg);
-                        setBranchPrompt('');
-                        setBranchError(null);
-                      }}
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
-                        isUser
-                          ? 'bg-white/15 hover:bg-white/25 text-[#fff9f5]'
-                          : 'bg-[var(--pastel-lavender)]/70 hover:bg-[var(--pastel-lavender)] text-[var(--plum-800)]'
-                      }`}
-                    >
-                      <GitBranch className="w-3 h-3" aria-hidden="true" />
-                      <span>Branch from here</span>
-                    </button>
-                  </div>
-                )}
+          {sending && (
+            <div className="flex items-start">
+              <div
+                role="status"
+                className="rounded-3xl rounded-tl-md px-5 py-4 bg-[rgba(255,252,249,0.82)] backdrop-blur-xl border border-white/70 shadow-sm flex items-center gap-3 text-sm text-[var(--plum-700)]"
+              >
+                <span
+                  className="inline-block w-4 h-4 rounded-full border-2 border-[var(--mauve-300)] border-t-[var(--plum-900)] animate-spin"
+                  aria-hidden="true"
+                />
+                <span>The alternate timeline is unfolding…</span>
               </div>
             </div>
-          );
-        })}
+          )}
 
-        {sending && (
-          <div className="flex items-start">
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Translucent Story Composer */}
+        <div className="pt-2 shrink-0">
+          {sendError && (
             <div
-              role="status"
-              className="pastel-glass rounded-3xl rounded-tl-md px-5 py-4 flex items-center gap-3 text-sm text-[var(--plum-700)]"
+              role="alert"
+              className="mb-3 flex items-start gap-2 rounded-2xl bg-[#fde2e4]/95 border border-[#d68c9a] px-4 py-3 text-xs sm:text-sm text-[#5c1e2e] shadow-sm"
             >
-              <span
-                className="inline-block w-4 h-4 rounded-full border-2 border-[var(--mauve-300)] border-t-[var(--plum-900)] animate-spin"
-                aria-hidden="true"
-              />
-              <span>The alternate timeline is unfolding…</span>
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{sendError}</span>
             </div>
-          </div>
-        )}
+          )}
 
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Sticky Story Composer */}
-      <div className="sticky bottom-3 z-20 pt-2">
-        {sendError && (
-          <div
-            role="alert"
-            className="mb-3 flex items-start gap-2 rounded-2xl bg-[#fde2e4] border border-[#d68c9a] px-4 py-3 text-xs sm:text-sm text-[#5c1e2e] shadow-sm"
+          <form
+            ref={formRef}
+            onSubmit={handleSendMessage}
+            className="rounded-3xl p-3 sm:p-4 backdrop-blur-xl border shadow-[0_18px_44px_-18px_rgba(36,20,39,0.2)] flex items-end gap-3"
+            style={{
+              backgroundColor: 'rgba(250, 247, 242, 0.85)',
+              borderColor: roomTheme.badgeBorder,
+            }}
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{sendError}</span>
-          </div>
-        )}
+            <div className="flex-1">
+              <label htmlFor={composerId} className="visually-hidden">
+                Respond to this reality or guide what happens next
+              </label>
+              <textarea
+                ref={composerRef}
+                id={composerId}
+                name="message"
+                rows={2}
+                maxLength={1500}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={handleComposerKeyDown}
+                placeholder="Continue the storyline, ask a question, or explore a what-if…"
+                disabled={sending}
+                className="w-full bg-white/85 rounded-2xl border border-[var(--border-subtle)] px-4 py-2.5 text-[15px] sm:text-base text-[var(--plum-950)] placeholder:text-[var(--mauve-500)] focus:bg-white resize-none leading-relaxed max-h-40"
+              />
+            </div>
 
-        <form
-          ref={formRef}
-          onSubmit={handleSendMessage}
-          className="pastel-glass-strong rounded-3xl p-3 sm:p-4 shadow-lg flex items-end gap-3"
-        >
-          <div className="flex-1">
-            <label htmlFor={composerId} className="visually-hidden">
-              Respond to this reality or guide what happens next
-            </label>
-            <textarea
-              ref={composerRef}
-              id={composerId}
-              name="message"
-              rows={2}
-              maxLength={1500}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={handleComposerKeyDown}
-              placeholder="Say something, ask a question, or make a decision…"
-              disabled={sending}
-              className="w-full bg-white/80 rounded-2xl border border-[var(--border-subtle)] px-4 py-2.5 text-[15px] sm:text-base text-[var(--plum-950)] placeholder:text-[var(--mauve-500)] focus:bg-white resize-none leading-relaxed max-h-40"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={sending || draft.trim().length === 0}
-            aria-label="Send message"
-            className="btn-plum !min-h-[48px] !px-5 shrink-0"
-          >
-            <Send className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Send</span>
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={sending || draft.trim().length === 0}
+              aria-label="Send message"
+              className="btn-plum !min-h-[48px] !px-5 shrink-0"
+            >
+              <Send className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Send</span>
+            </button>
+          </form>
+        </div>
       </div>
 
       {/* Confirmation Dialog for Story Regeneration (Action B) */}
