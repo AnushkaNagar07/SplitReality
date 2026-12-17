@@ -14,6 +14,69 @@ export function AtmosphereBackdrop({
   const isExplore = variant === 'explore';
   const isLoading = variant === 'crossroads-loading';
 
+  if (variant === 'hero') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none overflow-hidden select-none ${className}`}
+      >
+        {/* Lightweight optimized panoramic sunrise, misty mountains, and sunlit green hills from Crossroads */}
+        <img
+          src="/assets/environment/splitreality-sunrise-hero.jpg"
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover object-[16%_55%]"
+        />
+
+        {/* Warm morning sunrise bloom anchored at left horizon */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 9% 60%, rgba(255, 249, 224, 0.44) 0%, rgba(253, 228, 207, 0.2) 18%, transparent 42%), radial-gradient(ellipse 80% 42% at 50% 0%, rgba(220, 230, 240, 0.16) 0%, transparent 70%)',
+          }}
+        />
+
+        {/* Extremely slow, lightweight GPU-composited peach/ivory cloud drift across upper sky */}
+        <div
+          className="sr-cloud-drift absolute inset-x-[-10%] top-[6%] h-[34%] opacity-55"
+          style={{
+            background:
+              'radial-gradient(ellipse 36% 42% at 28% 48%, rgba(253, 228, 207, 0.42) 0%, transparent 72%), radial-gradient(ellipse 42% 48% at 68% 36%, rgba(250, 247, 242, 0.34) 0%, transparent 74%), radial-gradient(ellipse 30% 40% at 84% 58%, rgba(250, 218, 221, 0.28) 0%, transparent 72%)',
+          }}
+        />
+
+        {/* Gentle ambient mist hovering lazily across mid mountain valleys */}
+        <div
+          className="sr-mist-drift absolute inset-x-[-8%] top-[44%] h-[28%] opacity-48"
+          style={{
+            background:
+              'radial-gradient(ellipse 48% 55% at 32% 52%, rgba(220, 230, 240, 0.46) 0%, transparent 76%), radial-gradient(ellipse 45% 50% at 72% 48%, rgba(250, 247, 242, 0.44) 0%, transparent 76%)',
+          }}
+        />
+
+        {/* Localized soft warm ivory gradient strictly behind central Hero text & hourglass for contrast */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 52% 40% at 50% 47%, rgba(250, 247, 242, 0.2) 0%, rgba(250, 247, 242, 0.1) 56%, rgba(250, 247, 242, 0) 100%)',
+          }}
+        />
+
+        {/* Subtle bottom feather only at the lower boundary so Hero hills meet Section 02 ivory smoothly */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-20"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(250, 247, 242, 0) 0%, rgba(250, 247, 242, 0.92) 100%)',
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

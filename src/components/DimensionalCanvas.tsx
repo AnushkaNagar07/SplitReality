@@ -106,43 +106,45 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0, isMobile ? 10.5 : 8.5);
+    const heroCamZ = isMobile ? 9.8 : 7.45;
+    const scrollCamZ = isMobile ? 10.5 : 8.5;
+    camera.position.set(0, 0, heroCamZ);
 
-    // Balanced luminous daylight illumination so semi-transparent pastel glass & golden sand glow cleanly against #FAF7F2
-    const ambientLight = new THREE.AmbientLight('#FAF7F2', 1.65);
+    // Balanced luminous daylight illumination so rose/lavender glass, champagne gold rings & sand glow cleanly
+    const ambientLight = new THREE.AmbientLight('#FAF7F2', 1.75);
     scene.add(ambientLight);
 
-    const morningSun = new THREE.DirectionalLight('#FFF6E8', 2.0);
-    morningSun.position.set(-5.0, 4.2, 5.2);
+    const morningSun = new THREE.DirectionalLight('#FFF6E6', 2.2);
+    morningSun.position.set(-5.2, 4.0, 5.4);
     scene.add(morningSun);
 
-    const blushLight = new THREE.PointLight('#FADADD', 2.6, 26);
-    blushLight.position.set(-4.5, 3.0, 4.5);
+    const blushLight = new THREE.PointLight('#FADADD', 2.8, 26);
+    blushLight.position.set(-4.5, 3.2, 4.5);
     scene.add(blushLight);
 
-    const skyFillLight = new THREE.PointLight('#D0DDFB', 2.6, 26);
-    skyFillLight.position.set(4.5, -2.2, 4.2);
+    const skyFillLight = new THREE.PointLight('#D0DDFB', 2.8, 26);
+    skyFillLight.position.set(4.5, -2.0, 4.5);
     scene.add(skyFillLight);
 
-    const crownLight = new THREE.PointLight('#FDE4CF', 2.2, 22);
-    crownLight.position.set(0, 4.6, -2.2);
+    const crownLight = new THREE.PointLight('#FDE4CF', 2.4, 22);
+    crownLight.position.set(0, 4.6, -2.0);
     scene.add(crownLight);
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // Semi-transparent tinted glass materials (subtle glass clarity + darker edge depth without muddying pastel hue)
+    // Luminous semi-transparent Rose & Lavender crystal glass enriched to read clearly over the landscape
     const upperGlassMat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      emissive: new THREE.Color('#D89DA9'),
-      emissiveIntensity: 0.2,
-      roughness: 0.14,
+      emissive: new THREE.Color('#DE8CA1'),
+      emissiveIntensity: 0.26,
+      roughness: 0.12,
       metalness: 0.02,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
-      reflectivity: 0.9,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 0.92,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.54,
       depthWrite: false,
       side: THREE.DoubleSide,
       flatShading: true,
@@ -150,76 +152,98 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
 
     const lowerGlassMat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      emissive: new THREE.Color('#A6A4D6'),
-      emissiveIntensity: 0.2,
-      roughness: 0.14,
+      emissive: new THREE.Color('#9F99DF'),
+      emissiveIntensity: 0.24,
+      roughness: 0.12,
       metalness: 0.02,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
-      reflectivity: 0.9,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 0.92,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.54,
       depthWrite: false,
       side: THREE.DoubleSide,
       flatShading: true,
     });
 
-    // Delicate deep-plum (#50394F) glass edge bevels without obscuring overlaid typography
-    const plumEdgeMat = new THREE.LineBasicMaterial({
-      color: new THREE.Color('#50394F'),
+    const topEdgeMat = new THREE.LineBasicMaterial({
+      color: new THREE.Color('#A85870'),
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.4,
     });
 
-    // Upper chamber: Dusty rose (#D89DA9)
+    const bottomEdgeMat = new THREE.LineBasicMaterial({
+      color: new THREE.Color('#6F68B2'),
+      transparent: true,
+      opacity: 0.36,
+    });
+
+    // Upper chamber: Dusty rose crystal (#D47B93 -> #F0B0BF)
     const coneHalfH = 0.725;
     const topCrystalGeo = new THREE.ConeGeometry(0.95, 1.45, 6);
     topCrystalGeo.rotateX(Math.PI);
-    applyGlassChamberColors(topCrystalGeo, coneHalfH, '#EBC4CC', '#D89DA9', '#6B4965', true);
+    applyGlassChamberColors(topCrystalGeo, coneHalfH, '#F2BBC8', '#D47B93', '#A85870', true);
 
     const topCrystal = new THREE.Mesh(topCrystalGeo, upperGlassMat);
     topCrystal.position.y = 0.78;
     topCrystal.renderOrder = 2;
 
     const topEdgesGeo = new THREE.EdgesGeometry(topCrystalGeo, 12);
-    const topEdges = new THREE.LineSegments(topEdgesGeo, plumEdgeMat);
+    const topEdges = new THREE.LineSegments(topEdgesGeo, topEdgeMat);
     topCrystal.add(topEdges);
 
-    // Lower chamber: Muted lavender (#A6A4D6)
+    // Lower chamber: Muted lavender crystal (#9A93D9 -> #C3BDF0)
     const bottomCrystalGeo = new THREE.ConeGeometry(0.95, 1.45, 6);
-    applyGlassChamberColors(bottomCrystalGeo, coneHalfH, '#C6C4EA', '#A6A4D6', '#5F557D', false);
+    applyGlassChamberColors(bottomCrystalGeo, coneHalfH, '#C6C0F0', '#9A93D9', '#6F68B2', false);
 
     const bottomCrystal = new THREE.Mesh(bottomCrystalGeo, lowerGlassMat);
     bottomCrystal.position.y = -0.78;
     bottomCrystal.renderOrder = 2;
 
     const bottomEdgesGeo = new THREE.EdgesGeometry(bottomCrystalGeo, 12);
-    const bottomEdges = new THREE.LineSegments(bottomEdgesGeo, plumEdgeMat);
+    const bottomEdges = new THREE.LineSegments(bottomEdgesGeo, bottomEdgeMat);
     bottomCrystal.add(bottomEdges);
 
-    // Subtle deep-plum hexagonal collars framing outer rims and pinched waist
-    const collarGeo = new THREE.TorusGeometry(0.94, 0.01, 8, 6);
+    // Delicate tonal glass lip bevels + subtle champagne-gold pinched waist accent
+    const collarGeo = new THREE.TorusGeometry(0.945, 0.008, 8, 6);
     collarGeo.rotateX(Math.PI / 2);
-    const collarMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#50394F'),
-      roughness: 0.35,
-      metalness: 0.18,
+    const topCollarMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#C47A8E'),
+      roughness: 0.25,
+      metalness: 0.12,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.38,
     });
-    const topCollar = new THREE.Mesh(collarGeo, collarMat);
-    topCollar.position.y = 0.715;
+    const bottomCollarMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#8A84C4'),
+      roughness: 0.25,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.32,
+    });
+    const waistMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#DFC086'),
+      emissive: new THREE.Color('#C9A15C'),
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+      metalness: 0.48,
+      transparent: true,
+      opacity: 0.85,
+    });
+
+    const topCollar = new THREE.Mesh(collarGeo, topCollarMat);
+    topCollar.position.y = 0.718;
     topCollar.rotation.y = Math.PI / 6;
     topCrystal.add(topCollar);
 
-    const bottomCollar = new THREE.Mesh(collarGeo, collarMat);
-    bottomCollar.position.y = -0.715;
+    const bottomCollar = new THREE.Mesh(collarGeo, bottomCollarMat);
+    bottomCollar.position.y = -0.718;
     bottomCollar.rotation.y = Math.PI / 6;
     bottomCrystal.add(bottomCollar);
 
-    const waistRingGeo = new THREE.TorusGeometry(0.11, 0.012, 8, 24);
+    const waistRingGeo = new THREE.TorusGeometry(0.095, 0.015, 10, 28);
     waistRingGeo.rotateX(Math.PI / 2);
-    const waistRing = new THREE.Mesh(waistRingGeo, collarMat);
+    const waistRing = new THREE.Mesh(waistRingGeo, waistMat);
 
     // Interior Champagne Gold (#D4AD72) sand beds + delicate pouring stream
     const sandMat = new THREE.MeshStandardMaterial({
@@ -233,10 +257,10 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
       flatShading: true,
     });
 
-    const topSandGeo = new THREE.ConeGeometry(0.35, 0.54, 6);
+    const topSandGeo = new THREE.ConeGeometry(0.28, 0.42, 6);
     topSandGeo.rotateX(Math.PI);
     const topSand = new THREE.Mesh(topSandGeo, sandMat);
-    topSand.position.y = -0.4;
+    topSand.position.y = -0.46;
     topSand.renderOrder = 1;
     topCrystal.add(topSand);
 
@@ -287,29 +311,29 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
     coreGroup.add(topCrystal, bottomCrystal, waistRing, sandStream, sandGrains);
     rootGroup.add(coreGroup);
 
-    // Muted Bronze (#AC8E78) Circular Orbit & Champagne Gold node
-    const orbitalArc = Math.PI * 1.62;
-    const orbitalRadius = 2.35;
-    const orbitalGeo = new THREE.TorusGeometry(orbitalRadius, 0.022, 12, 96, orbitalArc);
+    // Dual Champagne-Gold (#D8B77C) Orbital Rings & brushed-gold node
+    const orbitalArc = Math.PI * 1.66;
+    const orbitalRadius = 2.24;
+    const orbitalGeo = new THREE.TorusGeometry(orbitalRadius, 0.023, 14, 108, orbitalArc);
     const orbitalMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#AC8E78'),
-      emissive: new THREE.Color('#8A6E59'),
-      emissiveIntensity: 0.12,
-      roughness: 0.32,
-      metalness: 0.28,
+      color: new THREE.Color('#E2C387'),
+      emissive: new THREE.Color('#C9A15C'),
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+      metalness: 0.48,
       transparent: true,
-      opacity: 0.66,
+      opacity: 0.9,
     });
     const orbitalRing = new THREE.Mesh(orbitalGeo, orbitalMat);
-    orbitalRing.rotation.set(0.45, -0.35, 0.38);
+    orbitalRing.rotation.set(0.42, -0.32, 0.34);
 
-    const orbitNodeGeo = new THREE.SphereGeometry(0.056, 14, 14);
+    const orbitNodeGeo = new THREE.SphereGeometry(0.068, 16, 16);
     const orbitNodeMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#D4AD72'),
-      emissive: new THREE.Color('#C49552'),
-      emissiveIntensity: 0.25,
-      roughness: 0.28,
-      metalness: 0.35,
+      color: new THREE.Color('#ECCE92'),
+      emissive: new THREE.Color('#CFA55E'),
+      emissiveIntensity: 0.3,
+      roughness: 0.2,
+      metalness: 0.52,
     });
     const orbitNode = new THREE.Mesh(orbitNodeGeo, orbitNodeMat);
     orbitNode.position.set(
@@ -320,15 +344,19 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
     orbitalRing.add(orbitNode);
     rootGroup.add(orbitalRing);
 
-    // Secondary outer bronze-plum hairline ring
-    const outerRingGeo = new THREE.TorusGeometry(3.05, 0.012, 10, 96, Math.PI * 1.25);
-    const outerRingMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#AC8E78'),
+    // Secondary outer champagne-gold counter-sweeping arc
+    const outerRingGeo = new THREE.TorusGeometry(2.54, 0.015, 12, 108, Math.PI * 1.42);
+    const outerRingMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#DEC088'),
+      emissive: new THREE.Color('#C49B55'),
+      emissiveIntensity: 0.18,
+      roughness: 0.24,
+      metalness: 0.45,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.78,
     });
     const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
-    outerRing.rotation.set(-0.52, 0.4, -0.6);
+    outerRing.rotation.set(-0.46, 0.34, -0.52);
     rootGroup.add(outerRing);
 
     // Four muted crossroads path shards: Dusty rose, Soft peach, Muted sage, Periwinkle
@@ -338,21 +366,21 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
         new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(hex),
           emissive: new THREE.Color(hex),
-          emissiveIntensity: 0.16,
-          roughness: 0.18,
+          emissiveIntensity: 0.18,
+          roughness: 0.16,
           metalness: 0.02,
-          clearcoat: 0.78,
-          clearcoatRoughness: 0.14,
+          clearcoat: 0.88,
+          clearcoatRoughness: 0.1,
           transparent: true,
-          opacity: 0.82,
+          opacity: 0.78,
           flatShading: true,
         })
     );
 
     const shardEdgeMat = new THREE.LineBasicMaterial({
-      color: new THREE.Color('#50394F'),
+      color: new THREE.Color('#FFF8EC'),
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.24,
     });
 
     const shardGeo = new THREE.OctahedronGeometry(0.28, 0);
@@ -383,12 +411,16 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
       mesh.add(new THREE.LineSegments(shardEdgesGeo, shardEdgeMat));
 
       const angle = (i / shardCount) * Math.PI * 2;
-      const radius = 2.0 + (i % 4) * 0.65;
-      const basePos = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        ((i % 5) - 2) * 0.55,
-        Math.sin(angle) * radius * 0.7 - 0.4
-      );
+      const radius = 2.05 + (i % 4) * 0.62;
+      let baseX = Math.cos(angle) * radius;
+      const baseY = ((i % 5) - 2) * 0.56;
+      const baseZ = Math.sin(angle) * radius * 0.7 - 0.4;
+      // Keep the Hero central typography corridor clear of overlapping floating crystals
+      const minClearX = isMobile ? 1.55 : 1.95;
+      if (Math.abs(baseX) < minClearX && Math.abs(baseY) < 1.35) {
+        baseX = (baseX >= 0 ? 1 : -1) * (minClearX + (i % 3) * 0.35);
+      }
+      const basePos = new THREE.Vector3(baseX, baseY, baseZ);
 
       const pathwayIndex = i % 3;
       const fractureDir = pathwayTargets[pathwayIndex]
@@ -457,6 +489,10 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
       // Smooth pointer interpolation
       currentPointer.lerp(targetPointer, 0.05);
 
+      // Smooth Hero closer framing (66% vertical presence matching reference), easing cleanly back for lower sections
+      const heroBlend = THREE.MathUtils.smoothstep(p, 0, 0.22);
+      camera.position.z = THREE.MathUtils.lerp(heroCamZ, scrollCamZ, heroBlend);
+
       // Fracture intensity peaks around Section 02 (scroll ~0.25) and settles into gateway at ~0.92
       const fractureWave = Math.sin(Math.min(1, p / 0.55) * Math.PI);
       const gatewayFactor = Math.max(0, (p - 0.75) / 0.25);
@@ -469,7 +505,8 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
       const rotY = (isReducedMotion ? 0.35 : elapsed * 0.22) + p * Math.PI * 1.4;
       coreGroup.rotation.y = rotY;
       coreGroup.rotation.z = Math.sin(p * Math.PI) * 0.14;
-      coreGroup.scale.setScalar(1 - gatewayFactor * 0.22);
+      const heroScale = THREE.MathUtils.lerp(1.16, 1.0, heroBlend);
+      coreGroup.scale.setScalar(heroScale * (1 - gatewayFactor * 0.22));
 
       // Golden sand stream synchronized with chamber continuity & hourglass turn
       const intactFactor = Math.max(0, 1 - fractureWave * 0.9);
@@ -503,7 +540,7 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
 
       // Root subtle depth shift
       rootGroup.position.x = currentPointer.x * 0.55 + Math.sin(p * Math.PI * 2) * 0.35;
-      rootGroup.position.y = currentPointer.y * 0.45 - p * 0.15;
+      rootGroup.position.y = currentPointer.y * 0.45 + THREE.MathUtils.lerp(-0.04, -0.15, p);
 
       // Update floating shards along original pathway trajectories
       for (const s of shards) {
@@ -565,8 +602,11 @@ export function DimensionalCanvas({ scrollProgressRef }: DimensionalCanvasProps)
 
       upperGlassMat.dispose();
       lowerGlassMat.dispose();
-      plumEdgeMat.dispose();
-      collarMat.dispose();
+      topEdgeMat.dispose();
+      bottomEdgeMat.dispose();
+      topCollarMat.dispose();
+      bottomCollarMat.dispose();
+      waistMat.dispose();
       sandMat.dispose();
       streamMat.dispose();
       grainMat.dispose();

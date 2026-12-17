@@ -73,15 +73,17 @@ body {
   overflow-x: hidden;
 }
 
-h1,
-h2,
-h3,
-h4,
-.font-display {
-  font-family: var(--font-display);
-  color: var(--plum-950);
-  letter-spacing: -0.015em;
-  text-wrap: balance;
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    color: var(--plum-950);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
 }
 
 p {
@@ -272,6 +274,43 @@ dialog::backdrop {
     transition: background-color 150ms ease, border-color 150ms ease;
   }
   .btn-plum:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Stage 6.3 subtle cloud & valley mist ambient motion */
+@keyframes srCloudDrift {
+  0% {
+    transform: translate3d(-2.5%, 0, 0);
+  }
+  100% {
+    transform: translate3d(2.5%, 0.6%, 0);
+  }
+}
+
+@keyframes srMistDrift {
+  0% {
+    transform: translate3d(2%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-2%, -0.5%, 0);
+  }
+}
+
+.sr-cloud-drift {
+  animation: srCloudDrift 52s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.sr-mist-drift {
+  animation: srMistDrift 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-cloud-drift,
+  .sr-mist-drift {
+    animation: none;
     transform: none;
   }
 }

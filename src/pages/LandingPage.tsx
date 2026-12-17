@@ -61,6 +61,7 @@ const SAMPLE_PROMPTS = [
 
 export function LandingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
+  const heroBgParallaxRef = useRef<HTMLDivElement>(null);
   const scrollProgressRef = useRef(0);
   const [selectedPreview, setSelectedPreview] = useState(EXPERIENCE_OPTIONS[0].id);
   const navigate = useNavigate();
@@ -70,7 +71,7 @@ export function LandingPage() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const ctx = gsap.context(() => {
-      // Track global scroll progress for the Three.js scene (reversible & lightweight)
+      // Track global scroll progress for the Three.js scene & subtle GPU background parallax
       ScrollTrigger.create({
         trigger: pageRef.current,
         start: 'top top',
@@ -78,6 +79,10 @@ export function LandingPage() {
         scrub: true,
         onUpdate: (self) => {
           scrollProgressRef.current = self.progress;
+          if (!reduced && heroBgParallaxRef.current) {
+            const parallaxY = Math.min(84, self.progress * 180);
+            heroBgParallaxRef.current.style.transform = `translate3d(0, ${parallaxY.toFixed(1)}px, 0) scale(1.06)`;
+          }
         },
       });
 
@@ -168,9 +173,15 @@ export function LandingPage() {
 
   return (
     <div ref={pageRef} className="relative theme-editorial">
-      {/* Subtle sunrise & distant mountain mist sitting cleanly behind the 3D hourglass in Hero */}
+      {/* Sunrise & mountain backdrop behind the 3D hourglass in Hero with subtle scroll parallax */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100dvh-4.5rem)] z-0 overflow-hidden">
-        <AtmosphereBackdrop variant="hero" className="w-full h-full" />
+        <div
+          ref={heroBgParallaxRef}
+          className="w-full h-full will-change-transform"
+          style={{ transform: 'translate3d(0, 0, 0) scale(1.06)' }}
+        >
+          <AtmosphereBackdrop variant="hero" className="w-full h-full" />
+        </div>
       </div>
 
       <DimensionalCanvas scrollProgressRef={scrollProgressRef} />
@@ -179,38 +190,36 @@ export function LandingPage() {
         {/* SECTION 01 — HERO */}
         <section
           id="section-hero"
-          className="relative overflow-hidden min-h-[calc(100dvh-4.5rem)] flex items-center justify-center px-4 sm:px-6 py-16 sm:py-24"
+          className="relative overflow-hidden min-h-[calc(100dvh-4.5rem)] flex items-center justify-center px-4 sm:px-6 pt-20 pb-14 sm:pt-24 sm:pb-16"
         >
-          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6">
-            <div className="hero-stagger flex justify-center">
-              <div className="rounded-3xl p-1.5 bg-[#FAF7F2]/80 backdrop-blur-xs border border-[var(--border-subtle)] shadow-sm inline-block">
-                <img
-                  src="/assets/splitreality-logo.jpg"
-                  alt="SplitReality official emblem"
-                  className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover bg-white"
-                />
-              </div>
-            </div>
-
-            <p className="hero-stagger text-sm sm:text-base font-medium tracking-[0.02em] text-[var(--mauve-600)]">
+          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
+            <p className="hero-stagger text-sm sm:text-[15px] font-medium tracking-[0.015em] text-[#352238]/90">
               One moment, infinite realities.
             </p>
 
-            <h1 className="hero-stagger text-4xl sm:text-6xl lg:text-[4.25rem] font-medium leading-[1.12] text-[var(--plum-950)]">
-              What if things happened{' '}
+            <h1 className="hero-stagger text-[2.65rem] sm:text-6xl lg:text-[4.35rem] font-medium leading-[1.08] text-[#352238]">
+              What if things
+              <br className="hidden sm:block" /> happened{' '}
               <em className="italic font-normal">differently?</em>
             </h1>
 
-            <p className="hero-stagger text-base sm:text-xl text-[var(--plum-700)] max-w-xl mx-auto leading-relaxed">
-              Think of a moment you still wonder about. Explore where a different choice might have led.
+            <p className="hero-stagger text-base sm:text-[1.15rem] font-medium text-[#352238]/90 max-w-xl mx-auto leading-[1.55]">
+              Think of a moment you still wonder about.
+              <br className="hidden sm:inline" /> Explore where a different choice might have led.
             </p>
 
-            <div className="hero-stagger flex flex-wrap items-center justify-center gap-4 pt-2">
-              <Link to="/explore" className="btn-plum text-base px-8 py-3.5">
+            <div className="hero-stagger flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 pt-3">
+              <Link
+                to="/explore"
+                className="btn-plum text-sm sm:text-base px-7 sm:px-8 py-3.5 shadow-[0_12px_30px_-12px_rgba(53,34,56,0.45)]"
+              >
                 <span>Explore a Reality</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-              <a href="#section-fracture" className="btn-ghost-mauve text-base px-6 py-3">
+              <a
+                href="#section-fracture"
+                className="btn-ghost-mauve !bg-[#FAF7F2]/94 hover:!bg-white !border-[#FAF7F2] !text-[#352238] shadow-[0_10px_24px_-12px_rgba(53,34,56,0.22)] text-sm sm:text-base px-7 py-3.5"
+              >
                 How it works
               </a>
             </div>

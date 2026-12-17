@@ -8,7 +8,10 @@ export function Navbar() {
   const { user } = useAuth();
   const location = useLocation();
   const isLanding = location.pathname === '/';
-  const isEditorialPage = isLanding || location.pathname === '/explore';
+  const isEditorialPage =
+    isLanding ||
+    location.pathname === '/explore' ||
+    location.pathname.startsWith('/story/');
 
   const navLinks = [
     { to: '/explore', label: 'Explore' },
