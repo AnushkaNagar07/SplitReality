@@ -1,0 +1,16 @@
+{
+  "name": "SplitReality Development",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "AnushkaNagar07/SplitReality-Assets": {
+          "permissions": {
+            "contents": "read"
+          }
+        }
+      }
+    }
+  },
+  "postStartCommand": "bash .devcontainer/setup-assets.sh"
+}
