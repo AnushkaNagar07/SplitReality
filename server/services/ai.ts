@@ -81,15 +81,15 @@ let cachedClient: OpenAI | null = null;
 function getClient(): OpenAI {
   if (!isAiConfigured()) {
     throw new AiServiceError(
-      'AI API credentials are not configured on the server. Set GEMINI_API_KEY or OPENAI_API_KEY in .env to enable AI reality generation and storytelling.',
+      'AI API credentials are not configured on the server. Set GEMINI_API_KEY in the server environment to enable AI reality generation and storytelling.',
       'AI_CREDENTIALS_MISSING',
       503
     );
   }
   if (!cachedClient) {
     cachedClient = new OpenAI({
-      apiKey: env.openAiApiKey,
-      ...(env.openAiBaseUrl ? { baseURL: env.openAiBaseUrl } : {}),
+      apiKey: env.geminiApiKey,
+      ...(env.geminiBaseUrl ? { baseURL: env.geminiBaseUrl } : {}),
       timeout: 30_000,
       maxRetries: 0,
     });
@@ -125,7 +125,7 @@ function isTransientModelError(err: unknown): boolean {
  * upstream errors (such as 503 high-demand or 429 rate-limit spikes) across fallback models.
  */
 async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promise<T> {
-  const models = env.openAiModels.length > 0 ? env.openAiModels : [env.openAiModel];
+  const models = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
   const schedule = models.length > 1 ? [...models, models[0]] : [models[0], models[0]];
   let lastError: unknown;
 
@@ -140,7 +140,7 @@ async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promi
       }
       if (isAuthError(err)) {
         throw new AiServiceError(
-          'AI API key was rejected. Check GEMINI_API_KEY or OPENAI_API_KEY in .env.',
+          'AI API key was rejected. Check GEMINI_API_KEY in the server environment.',
           'AI_GENERATION_FAILED',
           401
         );
