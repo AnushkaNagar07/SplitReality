@@ -33,7 +33,7 @@ export function createApp() {
       ok: true,
       aiConfigured: isAiConfigured(),
       supabaseConfigured: isSupabaseConfigured(),
-      model: env.openAiModel,
+      model: env.geminiModel,
       storageMode: getStorageMode(),
     };
     res.json(payload);
@@ -61,7 +61,7 @@ if (isDirectExecution) {
   const app = createApp();
   app.listen(env.port, () => {
     console.log(
-      `[SplitReality API] Listening on http://localhost:${env.port} | AI=${isAiConfigured() ? env.openAiModel : 'MISSING_KEY'} | DB=${getStorageMode()}`
+      `[SplitReality API] Listening on http://localhost:${env.port} | AI=${isAiConfigured() ? env.geminiModel : 'MISSING_KEY'} | DB=${getStorageMode()}`
     );
   });
 }
