@@ -93,14 +93,6 @@ export function ProfilePage() {
         </div>
       ) : (
         <div className="pastel-glass-strong rounded-3xl p-6 sm:p-9 space-y-6">
-          {!supabaseConfigured && (
-            <div className="rounded-2xl bg-[var(--pastel-cream)] border border-[var(--border-strong)] p-4 text-xs sm:text-sm text-[var(--plum-800)] leading-relaxed">
-              Supabase client credentials (<code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not configured in{' '}
-              <code className="font-mono">.env</code> yet. You can continue exploring as a Guest right now, or add your Supabase project keys to enable accounts and PostgreSQL sync.
-            </div>
-          )}
-
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Authentication mode">
             {[
               { id: 'login', label: 'Sign In' },
