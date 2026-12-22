@@ -49,17 +49,17 @@ export function ownerMatches(
   return false;
 }
 
-export async function callOpenAiJson<T>(messages: Array<{ role: string; content: string }>, schemaName: string, schema: Record<string, unknown>, temperature = 0.85): Promise<T> {
-  const apiKey = Deno.env.get('OPENAI_API_KEY') ?? '';
-  const model = Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini';
+export async function callGeminiJson<T>(messages: Array<{ role: string; content: string }>, schemaName: string, schema: Record<string, unknown>, temperature = 0.85): Promise<T> {
+  const apiKey = Deno.env.get('GEMINI_API_KEY') ?? '';
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
   if (!apiKey) {
-    throw Object.assign(new Error('OPENAI_API_KEY is not configured in Edge Function secrets.'), {
+    throw Object.assign(new Error('GEMINI_API_KEY is not configured in Edge Function secrets.'), {
       status: 503,
       code: 'AI_CREDENTIALS_MISSING',
     });
   }
 
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -78,10 +78,10 @@ export async function callOpenAiJson<T>(messages: Array<{ role: string; content:
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`OpenAI API error (${res.status}): ${errText}`);
+    throw new Error(`Gemini API error (${res.status}): ${errText}`);
   }
   const data = await res.json();
   const content = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error('Empty response from OpenAI.');
+  if (!content) throw new Error('Empty response from Gemini.');
   return JSON.parse(content) as T;
 }
