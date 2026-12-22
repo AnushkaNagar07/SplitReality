@@ -1,8 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { AlertCircle, CheckCircle2, LogOut, ShieldCheck, UserCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, LogOut, UserCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
-import type { HealthStatus } from '@shared/types';
 
 export function ProfilePage() {
   const { user, loading, supabaseConfigured, signIn, signUp, signOut, sendPasswordReset } =
@@ -15,7 +13,6 @@ export function ProfilePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [health, setHealth] = useState<HealthStatus | null>(null);
 
   const emailId = useId();
   const passId = useId();
@@ -23,10 +20,6 @@ export function ProfilePage() {
 
   useEffect(() => {
     document.title = 'Profile & Account — SplitReality';
-    api
-      .health()
-      .then(setHealth)
-      .catch(() => setHealth(null));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,37 +65,6 @@ export function ProfilePage() {
         </p>
       </div>
 
-      {/* System Connection Status Card */}
-      {health && (
-        <div className="pastel-glass rounded-3xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--mauve-600)]">
-            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>Environment & Service Status</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-            <div className="rounded-2xl bg-white/75 border border-[var(--border-subtle)] p-3.5 flex items-center justify-between">
-              <span className="text-[var(--plum-700)]">AI Engine ({health.model})</span>
-              <span
-                className={`font-semibold ${
-                  health.aiConfigured ? 'text-[#285e4c]' : 'text-[#8c324a]'
-                }`}
-              >
-                {health.aiConfigured ? 'Connected' : 'Missing OPENAI_API_KEY'}
-              </span>
-            </div>
-            <div className="rounded-2xl bg-white/75 border border-[var(--border-subtle)] p-3.5 flex items-center justify-between">
-              <span className="text-[var(--plum-700)]">Database & Auth</span>
-              <span
-                className={`font-semibold ${
-                  health.supabaseConfigured ? 'text-[#285e4c]' : 'text-[var(--plum-700)]'
-                }`}
-              >
-                {health.supabaseConfigured ? 'Supabase PostgreSQL' : 'Local Guest Store'}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
 
       {loading ? (
         <div className="pastel-glass rounded-3xl h-64 animate-pulse" />
