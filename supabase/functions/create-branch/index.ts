@@ -1,4 +1,4 @@
-import { callOpenAiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
+import { callGeminiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     if (idx < 0) return jsonResponse({ error: 'Branch point message not found.', code: 'NOT_FOUND' }, 404);
     const prefix = (msgs ?? []).slice(0, idx + 1);
 
-    const aiData = await callOpenAiJson<{ reply: string; updated_summary: string }>(
+    const aiData = await callGeminiJson<{ reply: string; updated_summary: string }>(
       [
         {
           role: 'system',
