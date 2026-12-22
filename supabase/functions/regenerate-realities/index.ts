@@ -1,4 +1,4 @@
-import { callOpenAiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
+import { callGeminiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
 
 const ACCENTS = ['blush', 'powder', 'mint', 'periwinkle'];
 
@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
     const nextVersion = (existing ?? []).reduce((m: number, r: { generation_version: number }) => Math.max(m, r.generation_version), 0) + 1;
     const avoid = (existing ?? []).map((r: { title: string }) => r.title).join(', ');
 
-    const aiData = await callOpenAiJson<{
+    const aiData = await callGeminiJson<{
       realities: Array<{
         reality_id: string;
         title: string;
