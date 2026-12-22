@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { env, isAiConfigured, isSupabaseConfigured } from './config/env.js';
 import { resolveActorMiddleware } from './middleware/auth.js';
@@ -53,9 +54,14 @@ export function createApp() {
   return app;
 }
 
-const app = createApp();
-app.listen(env.port, () => {
-  console.log(
-    `[SplitReality API] Listening on http://localhost:${env.port} | AI=${isAiConfigured() ? env.openAiModel : 'MISSING_KEY'} | DB=${getStorageMode()}`
-  );
-});
+const isDirectExecution =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
+  const app = createApp();
+  app.listen(env.port, () => {
+    console.log(
+      `[SplitReality API] Listening on http://localhost:${env.port} | AI=${isAiConfigured() ? env.openAiModel : 'MISSING_KEY'} | DB=${getStorageMode()}`
+    );
+  });
+}
