@@ -1,4 +1,4 @@
-import { callOpenAiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
+import { callGeminiJson, corsHeaders, getSupabaseAdmin, jsonResponse, ownerMatches, resolveActor } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
     const nextVersion = ((siblings?.[0]?.version_number as number | undefined) ?? 0) + 1;
 
-    const aiData = await callOpenAiJson<{ reply: string; updated_summary: string }>(
+    const aiData = await callGeminiJson<{ reply: string; updated_summary: string }>(
       [
         {
           role: 'system',
