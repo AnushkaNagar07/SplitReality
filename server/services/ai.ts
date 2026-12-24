@@ -139,10 +139,18 @@ async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promi
         throw err;
       }
       if (isAuthError(err)) {
+        // Keep the provider's real rejection reason in server logs without exposing credentials.
+        const upstream = err as { code?: unknown; type?: unknown };
+        console.error('[SplitReality Gemini] Authentication/permission failure', {
+          status: getHttpStatus(err),
+          code: typeof upstream.code === 'string' ? upstream.code : undefined,
+          type: typeof upstream.type === 'string' ? upstream.type : undefined,
+          message: err instanceof Error ? err.message.slice(0, 1200) : 'Unknown provider error',
+        });
         throw new AiServiceError(
-          'AI API key was rejected. Check GEMINI_API_KEY in the server environment.',
+          'Google rejected the Gemini request. Check the Vercel function logs for the provider error details.',
           'AI_GENERATION_FAILED',
-          401
+          getHttpStatus(err) ?? 401
         );
       }
       if (!isTransientModelError(err) || i === schedule.length - 1) {
