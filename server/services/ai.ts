@@ -132,7 +132,7 @@ async function requestGeminiJson(request: {
         generationConfig: {
           temperature: request.temperature,
           responseMimeType: 'application/json',
-          responseJsonSchema: request.response_format.json_schema.schema,
+          responseSchema: request.response_format.json_schema.schema,
         },
       }),
       signal: AbortSignal.timeout(30_000),
