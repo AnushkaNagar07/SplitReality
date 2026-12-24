@@ -260,8 +260,12 @@ export async function generateAlternateRealities(params: {
       );
     }
 
-    return validated.data.realities.map((item, idx) => ({
-      ...item,
+    return validated.data.realities.map((item, idx): GeneratedRealityPayload & { accent_theme: PastelAccent } => ({
+      reality_id: item.reality_id!,
+      title: item.title!,
+      short_description: item.short_description!,
+      narrative_direction: item.narrative_direction!,
+      opening_scene: item.opening_scene!,
       original_prompt: params.originalPrompt,
       accent_theme: ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
     }));
