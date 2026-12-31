@@ -9,6 +9,7 @@ import {
 } from '../services/ai.js';
 import {
   StorageError,
+  appendMessagesAndSummary,
   appendRealitiesVersion,
   claimGuestExploration,
   createBranchConversation,
@@ -22,7 +23,6 @@ import {
   saveReality,
 } from '../services/storage.js';
 import { requireActorIdentity } from '../middleware/auth.js';
-import { appendStoryMessagesAtomically } from '../services/atomic-messages.js';
 
 export const realitiesRouter = Router();
 
@@ -137,23 +137,15 @@ realitiesRouter.post('/continue-story', aiLimiter, async (req: Request, res: Res
       userMessage: message,
     });
 
-    const expectedLastSequence = bundle.messages[bundle.messages.length - 1]?.sequence_number ?? -1;
-    const saved = await appendStoryMessagesAtomically({
+    const lastSeq = bundle.messages[bundle.messages.length - 1]?.sequence_number ?? 0;
+    const saved = await appendMessagesAndSummary({
       conversationId: bundle.conversation.id,
       userContent: message,
       assistantContent: reply,
       updatedSummary,
-      expectedLastSequence,
+      nextSequenceStart: lastSeq + 1,
       sessionId: bundle.session.id,
     });
-
-    if (saved.conflict) {
-      res.status(409).json({
-        error: 'This story changed while your reply was being generated. Please refresh the conversation and try again.',
-        code: 'CONVERSATION_CHANGED',
-      });
-      return;
-    }
 
     res.json({
       userMessage: saved.userMessage,
