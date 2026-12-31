@@ -68,7 +68,7 @@ export function ExplorePage() {
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'AI_CREDENTIALS_MISSING') {
         setError(
-          'AI reality generation requires a server-side OPENAI_API_KEY in .env. Add your key and restart the server to generate live alternate realities.'
+          'AI reality generation is not configured on the server. Please try again later.'
         );
       } else if (err instanceof Error) {
         setError(err.message);

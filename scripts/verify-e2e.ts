@@ -60,7 +60,7 @@ async function main() {
   assert.equal(emptyHist.status, 200);
   console.log('✓ /api/history works for guest actor');
 
-  // 6. Real AI End-to-End Flow (only runs if OPENAI_API_KEY is configured, otherwise asserts honest 503)
+  // 6. Real AI End-to-End Flow (only runs if GEMINI_API_KEY is configured, otherwise asserts honest 503)
   const gen = await apiFetch(
     '/api/generate-realities',
     { method: 'POST', body: JSON.stringify({ prompt: 'What if I scored 9 CGPA this semester?' }) },
@@ -68,7 +68,7 @@ async function main() {
   );
 
   if (!h.aiConfigured) {
-    assert.equal(gen.status, 503, 'Without OPENAI_API_KEY, must honestly return 503 AI_CREDENTIALS_MISSING');
+    assert.equal(gen.status, 503, 'Without GEMINI_API_KEY, must honestly return 503 AI_CREDENTIALS_MISSING');
     assert.equal((gen.json as { code: string }).code, 'AI_CREDENTIALS_MISSING');
     console.log('✓ Honest AI_CREDENTIALS_MISSING returned (503) — no fabricated AI output');
   } else {

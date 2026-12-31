@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import { z } from 'zod';
 import { env, isAiConfigured } from '../config/env.js';
 import type { GeneratedRealityPayload, MessageRecord, PastelAccent, RealityRecord } from '../../shared/types.js';
@@ -77,24 +76,99 @@ Your role:
 
 Return ONLY valid JSON: { "reply": string, "updated_summary": string }.`;
 
-let cachedClient: OpenAI | null = null;
-function getClient(): OpenAI {
+type GeminiMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+class GeminiHttpError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+    public readonly type?: string
+  ) {
+    super(message);
+    this.name = 'GeminiHttpError';
+  }
+}
+
+async function requestGeminiJson(request: {
+  model: string;
+  temperature: number;
+  response_format: {
+    type: 'json_schema';
+    json_schema: { name: string; strict: boolean; schema: Record<string, unknown> };
+  };
+  messages: Array<{ role: string; content: string }>;
+}): Promise<{ choices: Array<{ message: { content: string | null } }> }> {
   if (!isAiConfigured()) {
     throw new AiServiceError(
-      'AI API credentials are not configured on the server. Set GEMINI_API_KEY or OPENAI_API_KEY in .env to enable AI reality generation and storytelling.',
+      'AI API credentials are not configured on the server. Set GEMINI_API_KEY in the server environment to enable AI reality generation and storytelling.',
       'AI_CREDENTIALS_MISSING',
       503
     );
   }
-  if (!cachedClient) {
-    cachedClient = new OpenAI({
-      apiKey: env.openAiApiKey,
-      ...(env.openAiBaseUrl ? { baseURL: env.openAiBaseUrl } : {}),
-      timeout: 30_000,
-      maxRetries: 0,
-    });
+
+  const systemText = request.messages
+    .filter((message) => message.role === 'system')
+    .map((message) => message.content)
+    .join('\n\n');
+  const contents = request.messages
+    .filter((message) => message.role !== 'system')
+    .map((message) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }],
+    }));
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(request.model)}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': env.geminiApiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+        contents,
+        generationConfig: {
+          temperature: request.temperature,
+          responseMimeType: 'application/json',
+          responseSchema: request.response_format.json_schema.schema,
+        },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    }
+  );
+
+  const responseText = await response.text();
+  let payload: {
+    error?: { message?: string; status?: string; code?: number; details?: Array<{ reason?: string }> };
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  try {
+    payload = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    payload = {};
   }
-  return cachedClient;
+
+  if (!response.ok) {
+    const providerMessage = payload.error?.message || responseText.slice(0, 1200) || 'No response body';
+    throw new GeminiHttpError(
+      `Gemini API error (${response.status}): ${providerMessage}`,
+      response.status,
+      payload.error?.status || (payload.error?.code ? String(payload.error.code) : undefined),
+      payload.error?.details?.[0]?.reason
+    );
+  }
+
+  const text = payload.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text || '')
+    .join('')
+    .trim();
+  if (!text) {
+    throw new AiServiceError('Gemini returned an empty response.', 'AI_INVALID_RESPONSE', 502);
+  }
+
+  return { choices: [{ message: { content: text } }] };
 }
 
 function getHttpStatus(err: unknown): number | undefined {
@@ -125,7 +199,7 @@ function isTransientModelError(err: unknown): boolean {
  * upstream errors (such as 503 high-demand or 429 rate-limit spikes) across fallback models.
  */
 async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promise<T> {
-  const models = env.openAiModels.length > 0 ? env.openAiModels : [env.openAiModel];
+  const models = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
   const schedule = models.length > 1 ? [...models, models[0]] : [models[0], models[0]];
   let lastError: unknown;
 
@@ -139,10 +213,18 @@ async function runWithModelFallback<T>(fn: (model: string) => Promise<T>): Promi
         throw err;
       }
       if (isAuthError(err)) {
+        // Keep the provider's real rejection reason in server logs without exposing credentials.
+        const upstream = err as { code?: unknown; type?: unknown };
+        console.error('[SplitReality Gemini] Authentication/permission failure', {
+          status: getHttpStatus(err),
+          code: typeof upstream.code === 'string' ? upstream.code : undefined,
+          type: typeof upstream.type === 'string' ? upstream.type : undefined,
+          message: err instanceof Error ? err.message.slice(0, 1200) : 'Unknown provider error',
+        });
         throw new AiServiceError(
-          'AI API key was rejected. Check GEMINI_API_KEY or OPENAI_API_KEY in .env.',
+          'Google rejected the Gemini request. Check the Vercel function logs for the provider error details.',
           'AI_GENERATION_FAILED',
-          401
+          getHttpStatus(err) ?? 401
         );
       }
       if (!isTransientModelError(err) || i === schedule.length - 1) {
@@ -173,14 +255,13 @@ export async function generateAlternateRealities(params: {
   originalPrompt: string;
   avoidTitles?: string[];
 }): Promise<Array<GeneratedRealityPayload & { accent_theme: PastelAccent }>> {
-  const client = getClient();
   const avoidNote =
     params.avoidTitles && params.avoidTitles.length > 0
       ? `\n\nIMPORTANT: The user already explored these realities for this same prompt, so generate completely fresh, non-overlapping angles and titles different from: ${params.avoidTitles.join(', ')}.`
       : '';
 
   return runWithModelFallback(async (model) => {
-    const completion = await client.chat.completions.create({
+    const completion = await requestGeminiJson({
       model,
       temperature: params.avoidTitles?.length ? 0.82 : 0.72,
       response_format: {
@@ -252,8 +333,12 @@ export async function generateAlternateRealities(params: {
       );
     }
 
-    return validated.data.realities.map((item, idx) => ({
-      ...item,
+    return validated.data.realities.map((item, idx): GeneratedRealityPayload & { accent_theme: PastelAccent } => ({
+      reality_id: item.reality_id!,
+      title: item.title!,
+      short_description: item.short_description!,
+      narrative_direction: item.narrative_direction!,
+      opening_scene: item.opening_scene!,
       original_prompt: params.originalPrompt,
       accent_theme: ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
     }));
@@ -265,9 +350,8 @@ export async function generateAlternativeOpening(params: {
   reality: RealityRecord;
   previousFirstMessages: string[];
 }): Promise<string> {
-  const client = getClient();
   return runWithModelFallback(async (model) => {
-    const completion = await client.chat.completions.create({
+    const completion = await requestGeminiJson({
       model,
       temperature: 0.8,
       response_format: {
@@ -320,7 +404,6 @@ export async function continueStoryline(params: {
   isBranchStart?: boolean;
   branchInstruction?: string;
 }): Promise<{ reply: string; updatedSummary: string }> {
-  const client = getClient();
 
   // Context/token management: keep running summary + up to the most recent 14 messages
   const RECENT_LIMIT = 14;
@@ -343,7 +426,7 @@ export async function continueStoryline(params: {
     .filter(Boolean)
     .join('\n');
 
-  const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+  const chatMessages: GeminiMessage[] = [
     { role: 'system', content: `${STORYTELLING_SYSTEM_PROMPT}\n\n${contextBlock}` },
     ...recentMessages.map((m) => ({
       role: m.role as 'user' | 'assistant',
@@ -353,7 +436,7 @@ export async function continueStoryline(params: {
   ];
 
   return runWithModelFallback(async (model) => {
-    const completion = await client.chat.completions.create({
+    const completion = await requestGeminiJson({
       model,
       temperature: 0.72,
       response_format: {

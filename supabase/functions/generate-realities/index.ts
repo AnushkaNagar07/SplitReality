@@ -1,4 +1,4 @@
-import { callOpenAiJson, corsHeaders, getSupabaseAdmin, jsonResponse, resolveActor } from '../_shared/common.ts';
+import { callGeminiJson, corsHeaders, getSupabaseAdmin, jsonResponse, resolveActor } from '../_shared/common.ts';
 
 const ACCENTS = ['blush', 'powder', 'mint', 'periwinkle'];
 
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Prompt must be 4-600 characters.', code: 'VALIDATION_ERROR' }, 400);
     }
 
-    const aiData = await callOpenAiJson<{
+    const aiData = await callGeminiJson<{
       realities: Array<{
         reality_id: string;
         title: string;
