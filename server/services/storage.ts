@@ -198,16 +198,18 @@ export async function getSessionWithRealities(
       savedQuery = actor.userId
         ? savedQuery.eq('user_id', actor.userId)
         : savedQuery.eq('guest_token', actor.guestToken!);
-      const { data: savedRows } = await savedQuery;
+      const { data: savedRows, error: savedErr } = await savedQuery;
+      if (savedErr) throw new StorageError(savedErr.message, 'INTERNAL_ERROR', 500);
       savedSet = new Set((savedRows ?? []).map((s) => s.reality_id as string));
 
-      const { data: convRows } = await admin
+      const { data: convRows, error: convErr } = await admin
         .from('conversations')
         .select('id, reality_id, created_at')
         .in('reality_id', realityIds)
         .is('parent_conversation_id', null)
         .order('created_at', { ascending: false });
 
+      if (convErr) throw new StorageError(convErr.message, 'INTERNAL_ERROR', 500);
       for (const c of convRows ?? []) {
         if (!activeConvMap.has(c.reality_id)) {
           activeConvMap.set(c.reality_id, c.id);
@@ -354,7 +356,7 @@ export async function getOrCreateInitialConversation(
   const admin = getSupabaseAdmin();
 
   if (admin) {
-    const { data: existing } = await admin
+    const { data: existing, error: existingErr } = await admin
       .from('conversations')
       .select('*')
       .eq('reality_id', realityId)
@@ -363,6 +365,7 @@ export async function getOrCreateInitialConversation(
       .limit(1)
       .maybeSingle();
 
+    if (existingErr) throw new StorageError(existingErr.message, 'INTERNAL_ERROR', 500);
     if (existing) {
       return getConversationBundle(actor, existing.id);
     }
@@ -448,10 +451,10 @@ export async function getConversationBundle(
     savedQuery = actor.userId
       ? savedQuery.eq('user_id', actor.userId)
       : savedQuery.eq('guest_token', actor.guestToken!);
-    const { data: savedRow } = await savedQuery.maybeSingle();
+    const { data: savedRow, error: savedErr } = await savedQuery.maybeSingle();
+    if (savedErr) throw new StorageError(savedErr.message, 'INTERNAL_ERROR', 500);
 
-    const [{ data: messages }, { data: branches }, { data: siblings }, { data: parentRow }] =
-      await Promise.all([
+    const [messagesResult, branchesResult, siblingsResult, parentResult] = await Promise.all([
         admin
           .from('messages')
           .select('*')
@@ -470,17 +473,21 @@ export async function getConversationBundle(
           .order('version_number', { ascending: true }),
         conv.parent_conversation_id
           ? admin.from('conversations').select('*').eq('id', conv.parent_conversation_id).maybeSingle()
-          : Promise.resolve({ data: null }),
+          : Promise.resolve({ data: null, error: null }),
       ]);
+
+    const queryResults = [messagesResult, branchesResult, siblingsResult, parentResult];
+    const failedQuery = queryResults.find((result) => result.error);
+    if (failedQuery?.error) throw new StorageError(failedQuery.error.message, 'INTERNAL_ERROR', 500);
 
     return {
       conversation: conv as ConversationRecord,
       reality: { ...reality, is_saved: Boolean(savedRow) },
       session,
-      messages: (messages ?? []) as MessageRecord[],
-      branches: (branches ?? []) as ConversationRecord[],
-      sibling_versions: (siblings ?? []) as ConversationRecord[],
-      parent_conversation: (parentRow as ConversationRecord | null) ?? null,
+      messages: (messagesResult.data ?? []) as MessageRecord[],
+      branches: (branchesResult.data ?? []) as ConversationRecord[],
+      sibling_versions: (siblingsResult.data ?? []) as ConversationRecord[],
+      parent_conversation: (parentResult.data as ConversationRecord | null) ?? null,
     };
   }
 
@@ -547,11 +554,19 @@ export async function appendMessagesAndSummary(params: {
       throw new StorageError(error?.message || 'Failed to save messages', 'INTERNAL_ERROR', 500);
     }
 
-    await admin
+    const { error: conversationUpdateError } = await admin
       .from('conversations')
       .update({ story_summary: params.updatedSummary, updated_at: nowIso() })
       .eq('id', params.conversationId);
-    await admin.from('sessions').update({ updated_at: nowIso() }).eq('id', params.sessionId);
+    if (conversationUpdateError) {
+      throw new StorageError(conversationUpdateError.message, 'INTERNAL_ERROR', 500);
+    }
+
+    const { error: sessionUpdateError } = await admin
+      .from('sessions')
+      .update({ updated_at: nowIso() })
+      .eq('id', params.sessionId);
+    if (sessionUpdateError) throw new StorageError(sessionUpdateError.message, 'INTERNAL_ERROR', 500);
 
     const sorted = (inserted as MessageRecord[]).sort((a, b) => a.sequence_number - b.sequence_number);
     return { userMessage: sorted[0], assistantMessage: sorted[1] };
@@ -598,7 +613,7 @@ export async function createRegeneratedConversation(params: {
   const admin = getSupabaseAdmin();
 
   if (admin) {
-    const { data: existing } = await admin
+    const { data: existing, error: existingError } = await admin
       .from('conversations')
       .select('version_number')
       .eq('reality_id', params.realityId)
@@ -606,6 +621,7 @@ export async function createRegeneratedConversation(params: {
       .order('version_number', { ascending: false })
       .limit(1);
 
+    if (existingError) throw new StorageError(existingError.message, 'INTERNAL_ERROR', 500);
     const nextVersion = ((existing?.[0]?.version_number as number | undefined) ?? 0) + 1;
 
     const { data: created, error: cErr } = await admin
@@ -623,12 +639,13 @@ export async function createRegeneratedConversation(params: {
       throw new StorageError(cErr?.message || 'Failed to create regenerated story', 'INTERNAL_ERROR', 500);
     }
 
-    await admin.from('messages').insert({
+    const { error: messageError } = await admin.from('messages').insert({
       conversation_id: created.id,
       role: 'assistant',
       content: params.openingText,
       sequence_number: 1,
     });
+    if (messageError) throw new StorageError(messageError.message, 'INTERNAL_ERROR', 500);
 
     return getConversationBundle(params.actor, created.id);
   }
@@ -787,7 +804,8 @@ export async function saveReality(actor: RequestActor, realityId: string): Promi
   if (admin) {
     let q = admin.from('saved_realities').select('id').eq('reality_id', realityId);
     q = actor.userId ? q.eq('user_id', actor.userId) : q.eq('guest_token', actor.guestToken!);
-    const { data: existing } = await q.maybeSingle();
+    const { data: existing, error: existingError } = await q.maybeSingle();
+    if (existingError) throw new StorageError(existingError.message, 'INTERNAL_ERROR', 500);
 
     if (!existing) {
       const { error } = await admin.from('saved_realities').insert({
@@ -916,12 +934,13 @@ export async function listHistoryForActor(actor: RequestActor): Promise<HistoryB
     }
 
     const sessionIds = sessionList.map((s) => s.id);
-    const { data: realities } = await admin
+    const { data: realities, error: realitiesError } = await admin
       .from('realities')
       .select('*')
       .in('session_id', sessionIds)
       .order('generation_version', { ascending: false })
       .order('reality_number', { ascending: true });
+    if (realitiesError) throw new StorageError(realitiesError.message, 'INTERNAL_ERROR', 500);
 
     const realityList = (realities ?? []) as RealityRecord[];
     const realityIds = realityList.map((r) => r.id);
@@ -930,7 +949,7 @@ export async function listHistoryForActor(actor: RequestActor): Promise<HistoryB
     let savedRows: Array<{ id: string; reality_id: string; created_at: string }> = [];
 
     if (realityIds.length > 0) {
-      const [{ data: cData }, { data: svData }] = await Promise.all([
+      const [conversationsResult, savedResult] = await Promise.all([
         admin
           .from('conversations')
           .select('*')
@@ -944,8 +963,12 @@ export async function listHistoryForActor(actor: RequestActor): Promise<HistoryB
               .eq('guest_token', actor.guestToken!)
         ).in('reality_id', realityIds),
       ]);
-      conversations = (cData ?? []) as ConversationRecord[];
-      savedRows = (svData ?? []) as Array<{ id: string; reality_id: string; created_at: string }>;
+      if (conversationsResult.error) {
+        throw new StorageError(conversationsResult.error.message, 'INTERNAL_ERROR', 500);
+      }
+      if (savedResult.error) throw new StorageError(savedResult.error.message, 'INTERNAL_ERROR', 500);
+      conversations = (conversationsResult.data ?? []) as ConversationRecord[];
+      savedRows = (savedResult.data ?? []) as Array<{ id: string; reality_id: string; created_at: string }>;
     }
 
     const savedMap = new Map(savedRows.map((s) => [s.reality_id, s]));
