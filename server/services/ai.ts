@@ -271,7 +271,6 @@ export async function generateAlternateRealities(params: {
           strict: true,
           schema: {
             type: 'object',
-            additionalProperties: false,
             required: ['realities'],
             properties: {
               realities: {
@@ -280,7 +279,6 @@ export async function generateAlternateRealities(params: {
                 maxItems: 4,
                 items: {
                   type: 'object',
-                  additionalProperties: false,
                   required: [
                     'reality_id',
                     'title',
@@ -361,7 +359,6 @@ export async function generateAlternativeOpening(params: {
           strict: true,
           schema: {
             type: 'object',
-            additionalProperties: false,
             required: ['reply', 'updated_summary'],
             properties: {
               reply: { type: 'string' },
@@ -389,7 +386,13 @@ Write a new opening moment (~80-140 words) from a different vantage point, setti
 
     const raw = completion.choices[0]?.message?.content;
     if (!raw) throw new AiServiceError('Empty AI response', 'AI_INVALID_RESPONSE', 502);
-    const parsed = StoryContinuationSchema.safeParse(JSON.parse(raw));
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(raw);
+    } catch {
+      throw new AiServiceError('AI returned malformed JSON for alternative opening.', 'AI_INVALID_RESPONSE', 502);
+    }
+    const parsed = StoryContinuationSchema.safeParse(parsedJson);
     if (!parsed.success) throw new AiServiceError('Invalid AI opening format', 'AI_INVALID_RESPONSE', 502);
     return parsed.data.reply;
   });
@@ -446,7 +449,6 @@ export async function continueStoryline(params: {
           strict: true,
           schema: {
             type: 'object',
-            additionalProperties: false,
             required: ['reply', 'updated_summary'],
             properties: {
               reply: { type: 'string' },
